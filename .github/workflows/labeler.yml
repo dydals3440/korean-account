@@ -2,14 +2,15 @@ name: Metadata
 
 # Runs the base repository's workflow only; PR code is never checked out or executed.
 on:
-  # Labels need a write token on fork PRs too. Safe only while no step checks out or runs PR code.
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, edited, synchronize, reopened]
+  # Only read run metadata. Never load PR code, caches or artifacts with this token.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ["PR Title"]
+    types: [completed]
   issues:
     types: [opened, edited, reopened]
 
 concurrency:
-  group: metadata-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: metadata-${{ github.event.issue.number || github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 permissions: {}
@@ -17,6 +18,13 @@ permissions: {}
 jobs:
   metadata:
     name: Metadata labels
+    if: >-
+      github.event_name == 'issues' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.path == '.github/workflows/pr-title.yml')
+    env:
+      HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -24,27 +32,47 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      # Fork runs can have an empty pull_requests array. Match the exact live head via API.
+      - name: Resolve the open pull request
+        id: pr
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          set -euo pipefail
+          pulls=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="${HEAD_REPO%/*}:$HEAD_REF")
+          number=$(jq -r '
+            [.[] | select(.head.repo.full_name == env.HEAD_REPO and .head.ref == env.HEAD_REF
+              and .head.sha == env.HEAD_SHA and (env.PR_NUMBER == "" or (.number | tostring) == env.PR_NUMBER))]
+            | if length == 1 then .[0].number else empty end' <<< "$pulls")
+          if [[ "$number" =~ ^[1-9][0-9]*$ ]]; then
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No unique open PR matches this run."
+          fi
+
       - name: Label changed areas
-        if: github.event_name == 'pull_request_target'
+        if: steps.pr.outputs.number != ''
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
+          pr-number: ${{ steps.pr.outputs.number }}
           sync-labels: true
 
       - name: Classify purpose and compatibility
+        if: github.event_name == 'issues' || steps.pr.outputs.number != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
-          TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
-          IS_PR: ${{ github.event_name == 'pull_request_target' }}
+          NUMBER: ${{ steps.pr.outputs.number || github.event.issue.number }}
+          IS_PR: ${{ github.event_name == 'workflow_run' }}
         shell: bash
         run: |
           set -euo pipefail
           # Retrieve current metadata so an older queued event cannot restore stale labels.
           item=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER")
           TITLE=$(jq -r '.title' <<< "$item")
+          AUTHOR=$(jq -r '.user.login' <<< "$item")
           purpose=''
           case "$TITLE" in
             feat:*|feat\(*) purpose='feature' ;;
