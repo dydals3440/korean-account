@@ -33,7 +33,7 @@ Dependabot·Changesets가 관리하는 생성 본문은 자동화 원문을 유�
 
 진행 상태·작성자·버전은 라벨에 중복 저장하지 않습니다. 상태는 이슈/PR 및 Projects, 작성자는 GitHub author, 버전은 Git 태그·Release를 사용합니다. 쓰이지 않는 분류를 미리 늘리지 않습니다.
 
-Metadata workflow(`.github/workflows/labeler.yml`)는 제목에서 type과 비호환 표시(`!`)를 분류하고, PR이 바꾼 파일에서 area를 [labeler.yml](./labeler.yml) 기준으로 동기화합니다. Dependabot·deps scope·lockfile 변경에는 의존성 표시를 추가합니다. 수동 의존성 표시를 자동 제거하지 않으므로 철회된 업데이트는 리뷰에서 해제합니다. 이슈의 area는 트리아지 때 지정합니다. PR은 `PR Title`이 끝나면 `workflow_run`으로 기본 브랜치의 정의를 실행합니다. API에서 저장소·브랜치·커밋이 일치하는 열린 PR을 확인하며 PR 코드·캐시·아티팩트를 가져오지 않습니다. GitHub의 Generate release notes는 [release.yml](./release.yml)의 라벨 분류를 씁니다.
+Metadata workflow(`.github/workflows/labeler.yml`)는 제목에서 type과 비호환 표시(`!`)를 분류하고, PR이 바꾼 파일에서 area를 [labeler.yml](./labeler.yml) 기준으로 동기화합니다. Dependabot·deps scope·lockfile 변경에는 의존성 표시를 추가합니다. 수동 의존성 표시를 자동 제거하지 않으므로 철회된 업데이트는 리뷰에서 해제합니다. 이슈의 area는 트리아지 때 지정합니다. PR은 `PR Title`이 끝나면 `workflow_run`으로 기본 브랜치의 정의를 실행합니다. API에서 저장소·브랜치·커밋이 일치하는 열린 PR을 확인하며 PR 코드·캐시·아티팩트를 가져오지 않습니다. 충돌 등으로 제목 검사가 실행되지 않으면 Actions에서 Metadata를 main 기준으로 수동 실행하고 열린 PR 번호를 입력합니다. GitHub의 Generate release notes는 [release.yml](./release.yml)의 라벨 분류를 씁니다.
 
 `.github/**`를 바꾸는 PR은 Workflow security workflow(`.github/workflows/workflow-security.yml`)가 zizmor로 검사합니다. 의도된 예외(라벨 전용 `workflow_run`, peer 매트릭스의 lockfile 밖 설치, 게시용 npm 설치)는 해당 줄의 `# zizmor: ignore[...]`와 사유 주석으로만 허용합니다.
 

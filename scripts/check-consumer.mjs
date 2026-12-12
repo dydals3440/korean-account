@@ -235,16 +235,45 @@ try {
       continue;
     }
 
-    const types = baselineEntries
-      .map(
-        (entry, index) => `
+    // TypeScript deduplicates packages with identical name/version pairs. Give the
+    // temporary baseline its own identity so we also exercise the next version PR.
+    if (
+      JSON.parse(readFileSync(join(cwd, "node_modules/korean-account/package.json"), "utf8"))
+        .version === BASELINE_VERSION
+    ) {
+      const manifest = join(cwd, "node_modules/korean-account-baseline/package.json");
+      const previous = JSON.parse(readFileSync(manifest, "utf8"));
+      writeFileSync(
+        manifest,
+        JSON.stringify({ ...previous, version: `${BASELINE_VERSION}-baseline` }),
+      );
+    }
+
+    const types =
+      baselineEntries
+        .map(
+          (entry, index) => `
           import * as current${index} from "korean-account${entry}";
           import * as previous${index} from "korean-account-baseline${entry}";
-          const dropIn${index}: typeof previous${index} = current${index};
+          const dropIn${index}: ${entry ? `typeof previous${index}` : `Omit<typeof previous${index}, "searchInstitutions">`} = current${index};
           export { dropIn${index} };
         `,
-      )
-      .join("\n");
+        )
+        .join("\n") +
+      // TS cannot relate unresolved conditional types from two copies of the
+      // registry. Instantiate search's categories before comparing signatures.
+      ["bank", "non-bank", "securities", "clearing", "bank | securities"]
+        .map((category, index) => {
+          const type = category
+            .split(" | ")
+            .map((value) => JSON.stringify(value))
+            .join(" | ");
+          return `
+            const searchDropIn${index}: typeof previous0.searchInstitutions<${type}> = current0.searchInstitutions<${type}>;
+            export { searchDropIn${index} };
+          `;
+        })
+        .join("\n");
     writeFileSync(
       join(cwd, "inference.mts"),
       `

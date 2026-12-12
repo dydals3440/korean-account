@@ -38,7 +38,7 @@ pnpm check   # typecheck + lint + test
 
 - **peer 조합**: peer 없음, zod 3.23.0·^3·4.0.0·^4, valibot 1.0.0·^1, yup 1.4.0·^1, arktype 2.1.0·^2. 각 peer의 하한과 최신 버전에서 따로 검사합니다. `pnpm check:consumer zod@^4`처럼 인자로 조합 하나만 고를 수 있습니다.
 - **런타임**: ESM·CJS 모두에서 0.5.1의 export가 빠지지 않았는지, 기관 ID 목록이 같은지, 대표 입력의 1순위와 전체 후보의 순서·점수·신뢰도·표시 결과가 같은지, 어댑터의 통과·거부가 0.5.1과 같은지, `exports`·`engines`·peer 설정이 같은지, 런타임 의존성이 0개이고 다른 peer를 요구하지 않는지 확인합니다.
-- **타입**: 새 선언이 0.5.1 자리에 그대로 들어가는지를 Node16·NodeNext·Bundler 해석에서 검사하고, 각 어댑터의 추론 타입(`z.infer`, `v.InferOutput`, `InferType`, `.infer`, `StandardSchemaV1.InferOutput`)이 기대한 `string`·`InstitutionId`·`DetectionPayload<…>`인지 peer 버전별로 확인합니다.
+- **타입**: 새 선언이 0.5.1 자리에 그대로 들어가는지를 Node16·NodeNext·Bundler 해석에서 검사합니다. 같은 버전의 타입이 하나로 합쳐지지 않도록 런타임 검사 후 임시 기준 패키지의 버전만 구분합니다. `searchInstitutions`는 기관 분류별로 타입을 비교합니다. 각 어댑터의 추론 타입(`z.infer`, `v.InferOutput`, `InferType`, `.infer`, `StandardSchemaV1.InferOutput`)이 기대한 `string`·`InstitutionId`·`DetectionPayload<…>`인지 peer 버전별로 확인합니다.
 - **환경 변수**: `CONSUMER_TYPESCRIPT=5.1.6`으로 소비자 TypeScript 버전을, `CONSUMER_RUNTIME_ONLY=true`로 런타임 검사만 실행합니다. TypeScript 5.1.6에서는 기본으로 ArkType 두 조합(`arktype@2.1.0`, `arktype@^2`)만 검사합니다. 이 버전에서 ESM 타입 해석을 확인하려는 용도이며, 모든 peer의 최소 TypeScript 호환 검사가 아닙니다.
 - **패키지 메타데이터**: `exports`·`typesVersions`·`engines`·`peerDependencies`·`peerDependenciesMeta`·`sideEffects`는 0.5.1의 항목이 모두 그대로 남아 있어야 합니다. 새 서브패스나 optional peer처럼 항목을 **추가**하는 것은 허용하고, 기존 항목을 바꾸거나 지우면 실패합니다.
 

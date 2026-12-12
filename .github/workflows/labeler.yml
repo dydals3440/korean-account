@@ -6,11 +6,17 @@ on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["PR Title"]
     types: [completed]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Open PR number to relabel when title checks cannot run
+        type: number
+        required: true
   issues:
     types: [opened, edited, reopened]
 
 concurrency:
-  group: metadata-${{ github.event.issue.number || github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  group: metadata-${{ github.event.issue.number || inputs.number || github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 permissions: {}
@@ -20,11 +26,9 @@ jobs:
     name: Metadata labels
     if: >-
       github.event_name == 'issues' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.path == '.github/workflows/pr-title.yml')
-    env:
-      HEAD_REF: ${{ github.event.workflow_run.head_branch }}
-      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -35,20 +39,32 @@ jobs:
       # Fork runs can have an empty pull_requests array. Match the exact live head via API.
       - name: Resolve the open pull request
         id: pr
-        if: github.event_name == 'workflow_run'
+        if: github.event_name != 'issues'
         env:
           GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          PR_NUMBER: ${{ inputs.number || github.event.workflow_run.pull_requests[0].number }}
         run: |
           set -euo pipefail
-          pulls=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="${HEAD_REPO%/*}:$HEAD_REF")
-          number=$(jq -r '
-            [.[] | select(.head.repo.full_name == env.HEAD_REPO and .head.ref == env.HEAD_REF
-              and .head.sha == env.HEAD_SHA and (env.PR_NUMBER == "" or (.number | tostring) == env.PR_NUMBER))]
-            | if length == 1 then .[0].number else empty end' <<< "$pulls")
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -ce 'select(.state == "open")')
+          else
+            pulls=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="${HEAD_REPO%/*}:$HEAD_REF")
+            pr=$(jq -c '
+              [.[] | select(.head.repo.full_name == env.HEAD_REPO and .head.ref == env.HEAD_REF
+                and .head.sha == env.HEAD_SHA and (env.PR_NUMBER == "" or (.number | tostring) == env.PR_NUMBER))]
+              | if length == 1 then .[0] else empty end' <<< "$pulls")
+          fi
+          number=$(jq -r '.number' <<< "$pr")
           if [[ "$number" =~ ^[1-9][0-9]*$ ]]; then
             echo "number=$number" >> "$GITHUB_OUTPUT"
+            # Forks can choose the same branch name.
+            if jq -e '.head.repo.full_name == env.GITHUB_REPOSITORY and (.head.ref | startswith("changeset-release/"))' <<< "$pr" >/dev/null; then
+              echo "release=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "::notice::No unique open PR matches this run."
           fi
@@ -65,7 +81,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ steps.pr.outputs.number || github.event.issue.number }}
-          IS_PR: ${{ github.event_name == 'workflow_run' }}
+          IS_PR: ${{ steps.pr.outputs.number != '' }}
+          RELEASE: ${{ steps.pr.outputs.release }}
         shell: bash
         run: |
           set -euo pipefail
@@ -90,8 +107,7 @@ jobs:
               refactor) purpose='refactor' ;; test) purpose='test' ;; *) purpose='maintenance' ;;
             esac
           fi
-          # Forks can name a branch changeset-release/* too; only trust same-repo branches.
-          if [[ "$HEAD_REF" == changeset-release/* && "$HEAD_REPO" == "$GITHUB_REPOSITORY" ]]; then purpose='release'; fi
+          if [[ "$RELEASE" == 'true' ]]; then purpose='release'; fi
           if [[ -z "$purpose" ]]; then
             echo '제목에 분류 가능한 type이 없습니다. 메인테이너가 분류합니다.'
             exit 0
