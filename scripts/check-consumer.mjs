@@ -16,15 +16,7 @@ const runtimeOnly = process.env.CONSUMER_RUNTIME_ONLY === "true";
 const legacyEsm = typescript === "5.1.6";
 const selected = process.argv.slice(2);
 // Latest published release; consumers upgrading from it must keep compiling and running.
-const BASELINE_VERSION = "0.4.1";
-// Canonical inputs whose top candidate changed on purpose since the baseline, with the reason.
-// Root exports whose signature intentionally changed since the baseline (see docs/migration.md).
-// `searchInstitutions` is checked per category below; `extractIdentifier` now returns `null`.
-const ROOT_TYPE_EXCEPTIONS = `"searchInstitutions" | "extractIdentifier"`;
-
-const REVIEWED_TOP_CHANGES = {
-  "000000000000": "0.5.0: a fallback branch route is not evidence, so every candidate is low",
-};
+const BASELINE_VERSION = "0.5.1";
 
 // Inferred schema types a consumer relies on, checked against each installed peer version.
 const INFERENCE_CHECKS = {
@@ -114,8 +106,10 @@ function run(command, args, cwd) {
 // Deliberately include a space to exercise Windows .cmd argument escaping.
 const temp = mkdtempSync(join(tmpdir(), "korean-account consumer-"));
 try {
-  const tarball = join(temp, "package.tgz");
-  run("pnpm", ["pack", "--out", tarball], root);
+  const tarball = process.env.CONSUMER_TARBALL
+    ? resolve(process.env.CONSUMER_TARBALL)
+    : join(temp, "package.tgz");
+  if (!process.env.CONSUMER_TARBALL) run("pnpm", ["pack", "--out", tarball], root);
   for (const peer of cases) {
     const cwd = mkdtempSync(join(temp, "case-"));
     writeFileSync(join(cwd, "package.json"), JSON.stringify({ private: true, type: "module" }));
@@ -169,18 +163,10 @@ try {
               current.institutions.map(institution => institution.id),
               baseline.institutions.map(institution => institution.id),
             );
-            // Scores and confidence may be recalibrated between releases; the top candidate may not move.
-            const topCandidate = result =>
-              result === null
-                ? null
-                : [result.institution.id, result.kind, result.subject?.code ?? null, result.formatted];
-            const reviewedTopChanges = ${JSON.stringify(REVIEWED_TOP_CHANGES)};
             for (const input of [account, "3333-12-3456789", "1002-123-456789", "12345", "", "000000000000"]) {
-              if (input in reviewedTopChanges) {
-                assert.equal(current.detectBest(input)?.confidence ?? "low", "low", reviewedTopChanges[input]);
-              } else {
-                assert.deepEqual(topCandidate(current.detectBest(input)), topCandidate(baseline.detectBest(input)), input);
-              }
+              const summarize = lib => lib.detect(input).map(result => lib.toDetectionPayload(result));
+              assert.deepEqual(summarize(current), summarize(baseline), input);
+              assert.deepEqual(current.detectBest(input)?.institution.id, baseline.detectBest(input)?.institution.id, input);
               for (const result of current.detect(input)) {
                 assert.equal(typeof result.ambiguous, "boolean");
               }
@@ -249,13 +235,27 @@ try {
       continue;
     }
 
+    // TypeScript deduplicates packages with identical name/version pairs. Give the
+    // temporary baseline its own identity so we also exercise the next version PR.
+    if (
+      JSON.parse(readFileSync(join(cwd, "node_modules/korean-account/package.json"), "utf8"))
+        .version === BASELINE_VERSION
+    ) {
+      const manifest = join(cwd, "node_modules/korean-account-baseline/package.json");
+      const previous = JSON.parse(readFileSync(manifest, "utf8"));
+      writeFileSync(
+        manifest,
+        JSON.stringify({ ...previous, version: `${BASELINE_VERSION}-baseline` }),
+      );
+    }
+
     const types =
       baselineEntries
         .map(
           (entry, index) => `
           import * as current${index} from "korean-account${entry}";
           import * as previous${index} from "korean-account-baseline${entry}";
-          const dropIn${index}: ${entry ? `typeof previous${index}` : `Omit<typeof previous${index}, ${ROOT_TYPE_EXCEPTIONS}>`} = current${index};
+          const dropIn${index}: ${entry ? `typeof previous${index}` : `Omit<typeof previous${index}, "searchInstitutions">`} = current${index};
           export { dropIn${index} };
         `,
         )

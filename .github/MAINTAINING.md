@@ -33,9 +33,9 @@ Dependabot·Changesets가 관리하는 생성 본문은 자동화 원문을 유�
 
 진행 상태·작성자·버전은 라벨에 중복 저장하지 않습니다. 상태는 이슈/PR 및 Projects, 작성자는 GitHub author, 버전은 Git 태그·Release를 사용합니다. 쓰이지 않는 분류를 미리 늘리지 않습니다.
 
-Metadata workflow(`.github/workflows/labeler.yml`)는 제목에서 type과 비호환 표시(`!`)를 분류하고, PR이 바꾼 파일에서 area를 [labeler.yml](./labeler.yml) 기준으로 동기화합니다. Dependabot·deps scope·lockfile 변경에는 의존성 표시를 추가합니다. 수동 의존성 표시를 자동 제거하지 않으므로 철회된 업데이트는 리뷰에서 해제합니다. 이슈의 area는 트리아지 때 지정합니다. 이 workflow는 `pull_request_target`으로 기본 브랜치의 정의만 실행하며 PR 코드를 checkout하거나 실행하지 않습니다. GitHub의 Generate release notes는 [release.yml](./release.yml)의 라벨 분류를 씁니다.
+Metadata workflow(`.github/workflows/labeler.yml`)는 제목에서 type과 비호환 표시(`!`)를 분류하고, PR이 바꾼 파일에서 area를 [labeler.yml](./labeler.yml) 기준으로 동기화합니다. Dependabot·deps scope·lockfile 변경에는 의존성 표시를 추가합니다. 수동 의존성 표시를 자동 제거하지 않으므로 철회된 업데이트는 리뷰에서 해제합니다. 이슈의 area는 트리아지 때 지정합니다. PR은 `PR Title`이 끝나면 `workflow_run`으로 기본 브랜치의 정의를 실행합니다. API에서 저장소·브랜치·커밋이 일치하는 열린 PR을 확인하며 PR 코드·캐시·아티팩트를 가져오지 않습니다. 충돌 등으로 제목 검사가 실행되지 않으면 Actions에서 Metadata를 main 기준으로 수동 실행하고 열린 PR 번호를 입력합니다. GitHub의 Generate release notes는 [release.yml](./release.yml)의 라벨 분류를 씁니다.
 
-`.github/**`를 바꾸는 PR은 Workflow security workflow(`.github/workflows/workflow-security.yml`)가 zizmor로 검사합니다. 의도된 예외(`pull_request_target`, peer 매트릭스의 lockfile 밖 설치, 게시용 npm 설치)는 해당 줄의 `# zizmor: ignore[...]`와 사유 주석으로만 허용합니다.
+`.github/**`를 바꾸는 PR은 Workflow security workflow(`.github/workflows/workflow-security.yml`)가 zizmor로 검사합니다. 의도된 예외(라벨 전용 `workflow_run`, peer 매트릭스의 lockfile 밖 설치, 게시용 npm 설치)는 해당 줄의 `# zizmor: ignore[...]`와 사유 주석으로만 허용합니다.
 
 라벨 개편 순서: 기준 파일·템플릿·자동화 수정 → 새 라벨 생성 → 기존 이슈/PR 이관 → 이전 라벨의 사용·설정 참조가 0인지 확인 → 이전 라벨 삭제. 기존 이력의 백업을 먼저 보관합니다.
 
@@ -69,23 +69,24 @@ Metadata workflow(`.github/workflows/labeler.yml`)는 제목에서 type과 비�
 
 Git 태그는 `vX.Y.Z`, GitHub Release 제목도 `vX.Y.Z`로 통일합니다. Changesets가 버전과 릴리스 노트를 관리하고, 사람이 작성하는 changeset 본문은 한국어로 씁니다. 0.x에서 비호환 변경은 다음 minor로, 1.0 이후에는 major로 분리하며 변경 규모를 라벨만으로 결정하지 않습니다.
 
-[Release workflow](./workflows/release.yml)는 main에 push될 때 네 job으로 실행됩니다. 게시 권한은 사람이 승인해야 하는 `npm` environment 안에만 있습니다.
+[Release workflow](./workflows/release.yml)는 main에 push될 때 네 job으로 실행됩니다. CI에서도 모의 게시 계획으로 같은 pack·다운로드·설치 경로를 검사합니다. CI와 릴리스 모두 개발 의존성을 포함한 `pnpm audit`에서 high 이상 취약점이 나오면 중단합니다. 게시 권한은 사람이 승인해야 하는 `npm` environment 안에만 있습니다.
 
-| job           | 실행 조건                      | 권한                                                      | 하는 일                                                                                                            |
-| ------------- | ------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `verify`      | main                           | `contents: read`만, 자격 증명 저장 안 함                  | `pnpm check`, `test:coverage`, `build`, `check:dist`, `check:consumer`. 외부 패키지 설치와 검사를 모두 여기서 실행 |
-| `select-mode` | main                           | `contents: read`                                          | 대기 중인 changeset이 있으면 `version`, `package.json` 버전이 npm에 없으면 `publish`, 둘 다 아니면 `none`          |
-| `version`     | `verify` 성공 + mode `version` | `contents`·`pull-requests` 쓰기                           | `chore(release): 패키지 버전 갱신` PR을 만들거나 갱신. 게시하지 않음                                               |
-| `publish`     | `verify` 성공 + mode `publish` | `environment: npm`(승인 필요), `contents`·`id-token` 쓰기 | 승인 후 `pnpm changeset publish`로 게시하고, 태그 `vX.Y.Z`와 GitHub Release를 API로 만듦                           |
+| job           | 실행 조건                      | 권한                                                      | 하는 일                                                                                                                                                                                           |
+| ------------- | ------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`      | `select-mode` 성공             | `contents: read`만, 자격 증명 저장 안 함                  | `pnpm check`, `test:coverage`, `build`, `check:dist`, `check:consumer`. 게시 모드에서는 Changesets로 패키징하고 아티팩트의 SHA-256, 게시 계획, 파일 목록을 확인한 뒤 해당 파일로 소비자 검사 실행 |
+| `select-mode` | main                           | `contents: read`                                          | 대기 중인 changeset이 있으면 `version`, `package.json` 버전이 npm에 없으면 `publish`, 둘 다 아니면 `none`                                                                                         |
+| `version`     | `verify` 성공 + mode `version` | `contents`·`pull-requests` 쓰기                           | `chore(release): 패키지 버전 갱신` PR을 만들거나 갱신. 게시하지 않음                                                                                                                              |
+| `publish`     | `verify` 성공 + mode `publish` | `environment: npm`(승인 필요), `contents`·`id-token` 쓰기 | 승인 후 검증한 아티팩트 ID로 게시하고, 태그 `vX.Y.Z`와 GitHub Release를 API로 만듦                                                                                                                |
 
 **릴리스 절차**
 
 1. 기능 PR이 main에 들어가면 `version` job이 버전 PR을 만듭니다. 봇(`GITHUB_TOKEN`)이 연 PR에는 CI가 돌지 않으므로 `gh pr close <번호> && gh pr reopen <번호>`로 다시 열어 CI를 돌린 뒤 squash merge합니다.
-2. 버전 PR이 머지되면 `select-mode`가 `publish`를 고르고 `publish` job이 승인을 기다립니다. 로그에서 게시 대상(`korean-account@X.Y.Z`)을 확인한 뒤 Actions 화면이나 `gh api`로 승인합니다. 대기 중에도 다른 main push는 막히지 않습니다(job 단위 concurrency).
+2. 버전 PR이 머지되면 `select-mode`가 `publish`를 고르고 `publish` job이 승인을 기다립니다. Verify 로그에서 게시 대상(`korean-account@X.Y.Z`)과 SHA-256을 확인한 뒤 Actions 화면이나 `gh api`로 승인합니다. 대기 중에도 다른 main push는 막히지 않습니다(job 단위 concurrency).
 3. 게시 후 npm `latest`, provenance(attestations), 실제 설치, 태그, GitHub Release를 확인한 뒤 완료로 기록합니다.
 
 - 게시는 npm Trusted Publishing(OIDC)과 provenance를 씁니다. npm의 `korean-account`에 GitHub `dydals3440/korean-account`와 workflow `release.yml`이 연결되어 있어 `NPM_TOKEN`이 필요 없습니다. workflow 파일 이름을 바꾸면 npm 설정도 함께 바꿉니다. npm의 trusted publisher에 environment `npm`을 지정하면 승인 없이는 게시할 수 없게 됩니다(이 workflow가 main에 들어간 뒤 지정).
-- 릴리스 도구는 `.nvmrc`의 Node, `packageManager`의 pnpm, npm 12.2.3입니다. `prepublishOnly`가 게시 직전에 `build`와 `check:dist`를 다시 실행합니다.
+- 릴리스 도구는 `.nvmrc`의 Node, `packageManager`의 pnpm, npm 12.2.3입니다. 소스에서 직접 게시할 때는 `prepublishOnly`가 빌드와 배포물 검사를 실행합니다. 자동 게시는 검증한 tarball을 `pack-dir-artifact-id`로 전달합니다. `script`를 추가하면 이 경로를 우회하므로 지정하지 않습니다.
+- 승인 시 main이 변경됐거나 같은 버전이 이미 게시됐으면 중단합니다. 아티팩트가 만료되거나 누락된 경우 최신 main에서 전체 워크플로를 다시 실행해 검증부터 진행합니다.
 - `publish` job은 취소하지 않습니다(부분 게시는 되돌릴 수 없음). 실패하면 원인을 고친 뒤 main에서 workflow를 수동 실행(`workflow_dispatch`)합니다. 재시도 전 npm에 같은 버전이 이미 있는지 확인하고, 게시된 버전은 덮어쓰지 않습니다.
 - npm 게시는 성공했는데 태그나 Release 생성만 실패하면, 재실행해도 `select-mode`가 `none`을 고르므로 다시 시도하지 않습니다. `gh release create vX.Y.Z --target <커밋 SHA> --notes-file <CHANGELOG 발췌>`로 직접 만듭니다.
 
@@ -93,11 +94,6 @@ Git 태그는 `vX.Y.Z`, GitHub Release 제목도 `vX.Y.Z`로 통일합니다. Ch
 
 - `main 보호`(활성): 삭제·force push 금지, 선형 이력, PR 필수(승인 0, squash·rebase만). 관리자 우회는 PR 머지에서만 가능합니다.
 - `릴리스 태그 보호`(활성): `refs/tags/v*`의 삭제·이동 금지. 생성은 허용해 `publish` job이 태그를 만들 수 있습니다.
-- `main 필수 검사`: `CI result` 체크를 요구합니다. 쌓인 PR을 머지하는 동안에는 이 체크가 없는 아래 층이 막히므로 비활성으로 두었다가, 머지 후 다음으로 켭니다.
-
-  ```sh
-  id=$(gh api repos/dydals3440/korean-account/rulesets --jq '.[] | select(.name == "main 필수 검사") | .id')
-  gh api -X PUT "repos/dydals3440/korean-account/rulesets/$id" -f enforcement=active
-  ```
+- `main 필수 검사`: `CI result` 체크를 요구합니다. 현재 활성 상태이며 쌓인 PR도 각 층에서 이 검사를 통과해야 합니다.
 
 - 게시된 태그는 삭제·이동·재사용하지 않습니다. npm `latest`, 실제 설치, provenance, GitHub Release까지 확인한 뒤 완료로 기록하고, 소비자 영향·마이그레이션·관련 PR을 남깁니다. 버전 PR이 머지됐다는 이유만으로 게시를 완료 처리하지 않습니다.

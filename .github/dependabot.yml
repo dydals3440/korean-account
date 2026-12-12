@@ -37,7 +37,7 @@ updates:
       - "type: maintenance"
     groups:
       # Runtime dependencies are zero, so devDeps are everything. One grouped
-      # PR, majors included (zod majors are excluded below).
+      # PR, with incompatible major upgrades handled separately below.
       dev-dependencies:
         patterns:
           - "*"
@@ -50,5 +50,13 @@ updates:
       # verifies both majors; auto-bumping the devDep past the peer range would
       # break that contract silently.
       - dependency-name: zod
+        update-types:
+          - version-update:semver-major
+      # ArkType 3 changes ArkErrors. Keep the supported peer contract.
+      - dependency-name: arktype
+        update-types:
+          - version-update:semver-major
+      # v8 requires Node >=22.13 and drops the default export used by consumer checks.
+      - dependency-name: cross-spawn
         update-types:
           - version-update:semver-major
