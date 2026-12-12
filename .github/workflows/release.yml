@@ -47,13 +47,6 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Check distribution
-        run: pnpm check:dist
-
-      - name: Check packed consumers
-        if: needs.select-mode.outputs.mode != 'publish'
-        run: pnpm check:consumer
-
       - name: Require an explicit publish plan
         if: needs.select-mode.outputs.mode == 'publish'
         env:
@@ -66,6 +59,10 @@ jobs:
         with:
           publish-plan-artifact-id: ${{ needs.select-mode.outputs.plan-id }}
 
+      # Run distribution checks while GitHub propagates the newly uploaded artifact.
+      - name: Check distribution
+        run: pnpm check:dist
+
       - name: Download the packed release
         if: needs.select-mode.outputs.mode == 'publish'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -73,6 +70,10 @@ jobs:
           artifact-ids: ${{ steps.pack.outputs.pack-dir-artifact-id }}
           path: ${{ runner.temp }}/verified-pack
           digest-mismatch: error
+
+      - name: Check packed consumers
+        if: needs.select-mode.outputs.mode != 'publish'
+        run: pnpm check:consumer
 
       - name: Verify and install the exact tarball
         if: needs.select-mode.outputs.mode == 'publish'
