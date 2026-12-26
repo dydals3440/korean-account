@@ -1,2 +1,7 @@
 # Supply-chain guard: only install versions published at least one day ago.
 minimumReleaseAge: 1440
+permissions:
+  arktype:
+    skills: false
+  tsdown:
+    skills: false

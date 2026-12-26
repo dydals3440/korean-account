@@ -16,7 +16,7 @@ const runtimeOnly = process.env.CONSUMER_RUNTIME_ONLY === "true";
 const legacyEsm = typescript === "5.1.6";
 const selected = process.argv.slice(2);
 // Latest published release; consumers upgrading from it must keep compiling and running.
-const BASELINE_VERSION = "0.5.1";
+const BASELINE_VERSION = "0.5.2";
 
 // Inferred schema types a consumer relies on, checked against each installed peer version.
 const INFERENCE_CHECKS = {
