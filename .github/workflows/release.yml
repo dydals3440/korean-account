@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check dependency permissions
+        run: pnpm permissions check
+
       - name: Audit dependencies
         run: pnpm audit --audit-level low --json
 
