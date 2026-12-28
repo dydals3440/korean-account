@@ -11,5 +11,11 @@ export const hyundaiMotorSec = defineInstitution({
   userBaseMillions: 2.6,
   patterns: [
     { template: patternTemplate("XXXXXXXX"), kind: "new", services: REGULAR_ACCOUNT_SERVICES },
+    {
+      template: patternTemplate("XXXXXXXXXX"),
+      kind: "new",
+      services: REGULAR_ACCOUNT_SERVICES,
+      effectiveFrom: "2026-12-07",
+    },
   ],
 });

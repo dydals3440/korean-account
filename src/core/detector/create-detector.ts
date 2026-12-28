@@ -147,7 +147,7 @@ function buildDetector<TInstitution extends Institution>(
       const capabilities = resolveCapabilities({
         kind: branch.kind,
         subject: match.subject,
-        services: resolveServices(match.matchedPattern, match.subject),
+        services: resolveServices(match.matchedPattern, match.subject, digits),
         virtualOverride: branch.virtualOverride,
         validatedCheckDigit: verifyCheckDigit(
           digits,

@@ -145,15 +145,15 @@ detectBest("12"); // => null
 
 `detect`, `detectBest`, `Detector.detect`의 두 번째 인자입니다.
 
-| 옵션         | 타입                             | 기본값      | 동작                                                                                                                                                        |
-| ------------ | -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `categories` | `readonly InstitutionCategory[]` | 거르지 않음 | 결과 기관의 분류가 목록에 있는 후보만 남김                                                                                                                  |
-| `kinds`      | `readonly AccountKind[]`         | 거르지 않음 | 결과 `kind`가 목록에 있는 후보만 남김                                                                                                                       |
-| `include`    | `readonly InstitutionIdInput[]`  | 거르지 않음 | 이 ID의 후보만 남김                                                                                                                                         |
-| `exclude`    | `readonly InstitutionIdInput[]`  | 거르지 않음 | 이 ID의 후보를 뺌. `include`보다 우선                                                                                                                       |
-| `limit`      | `number`                         | `5`         | 정렬 후 최대 개수(기관 수). 0 이상의 정수나 `Infinity`가 아니면 `RangeError`                                                                                |
-| `minScore`   | `number`                         | `1`         | 이 점수 미만인 후보를 뺌. `NaN`이면 `RangeError`                                                                                                            |
-| `partial`    | `boolean`                        | `false`     | 입력이 아직 짧을 수 있다고 보고 더 긴 형식도 채점함. 앞자리 일치는 식별자·과목 점수의 절반만 받아 항상 `low`이므로 제안으로만 씀. 완성된 번호의 결과는 같음 |
+| 옵션         | 타입                             | 기본값      | 동작                                                                                                            |
+| ------------ | -------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `categories` | `readonly InstitutionCategory[]` | 거르지 않음 | 결과 기관의 분류가 목록에 있는 후보만 남김                                                                      |
+| `kinds`      | `readonly AccountKind[]`         | 거르지 않음 | 결과 `kind`가 목록에 있는 후보만 남김                                                                           |
+| `include`    | `readonly InstitutionIdInput[]`  | 거르지 않음 | 이 ID의 후보만 남김                                                                                             |
+| `exclude`    | `readonly InstitutionIdInput[]`  | 거르지 않음 | 이 ID의 후보를 뺌. `include`보다 우선                                                                           |
+| `limit`      | `number`                         | `5`         | 정렬 후 최대 개수(기관 수). 0 이상의 정수나 `Infinity`가 아니면 `RangeError`                                    |
+| `minScore`   | `number`                         | `1`         | 이 점수 미만인 후보를 뺌. `NaN`이면 `RangeError`                                                                |
+| `partial`    | `boolean`                        | `false`     | 입력 중 더 긴 형식도 후보로 제안함. 짧은 형식을 다 입력해도 순위가 달라질 수 있어 제출 전 기본 모드로 다시 탐지 |
 
 - 필터는 분기 규칙이 기관과 종류를 바꾼 **뒤의** 결과에 적용합니다.
 - `undefined`는 기본값과 같습니다. 빈 배열(`categories: []`, `kinds: []`, `include: []`)은 아무 후보도 남기지 않습니다.
@@ -201,7 +201,7 @@ tuned.detect("110-436-387740").map((result) => [result.institution.id, result.sc
 | `subjectMatch`    |      3 | 과목 자리의 값이 `subjects`의 `code`와 같음                             |
 | `additionalRule`  |      1 | `additionalRules` 하나를 통과할 때마다(입력이 템플릿과 1자리 이내일 때) |
 | `globalRule`      |      1 | `GlobalRule` 하나가 `true`를 반환할 때마다                              |
-| `branchRuleMatch` |      2 | 분기 규칙이 조정을 반환했고 후보에 근거가 있음                          |
+| `branchRuleMatch` |      2 | 적용 가능한 분기 조정이 있고 후보에 근거가 있음                         |
 | `kindNewBonus`    |      0 | `kind: "new"` 패턴                                                      |
 
 식별자·과목 점수에는 코드 길이에 따른 가산(코드 1자리 초과분마다 1점)이 붙고, 입력이 템플릿보다 짧으면 반으로 내림합니다. 식별 자리와 과목 자리가 겹치면 둘 중 큰 점수 하나만 더합니다. 계산 예시는 [점수와 신뢰도](./scoring.md)에 있습니다. 신뢰도 기준(7·4)은 고정이므로 가중치를 키우면 같은 입력이 더 높은 등급으로 이동합니다.
@@ -275,7 +275,7 @@ detectBest("110-436-387740");
 | `allowsWithdrawal`    | `boolean`              | CMS 출금이체(자동이체 출금)를 등록할 수 있는 형식인지. 결정 순서는 아래                                       |
 | `virtual`             | `boolean`              | 이 계좌 자체가 가상계좌인지. 분기 규칙의 `virtualOverride`, 없으면 과목의 `virtual` 또는 `kind === "virtual"` |
 | `validatedCheckDigit` | `boolean` · `null`     | 등록한 `CheckDigitVerifier`의 결과. verifier가 없거나 패턴이 `validatesCheckDigit: false`면 `null`            |
-| `services`            | `CmsServices` · `null` | 패턴의 PDF 서비스 4열에 과목의 예외를 적용한 값. 패턴에 `services`가 없으면 `null`                            |
+| `services`            | `CmsServices` · `null` | 패턴의 PDF 서비스 4열에 과목과 앞자리 예외를 적용한 값. 패턴에 `services`가 없으면 `null`                     |
 
 `allowsWithdrawal`은 다음 순서로 정합니다.
 
@@ -303,7 +303,7 @@ capability는 PDF 표의 정적 규칙입니다. 개별 계좌나 은행의 실�
 | `"medium"`   | 점수 4 이상 7 미만이고 근거가 있음             |
 | `"low"`      | 점수 4 미만이거나, 점수와 관계없이 근거가 없음 |
 
-**근거**는 식별자 일치, 과목 코드 일치, `isFallback`이 아닌 분기 규칙 조정 중 하나입니다. 길이·`additionalRules`·`globalRules`만 맞은 후보는 점수가 높아도 `"low"`입니다. 1순위가 `"high"`나 `"medium"`이면 `"low"` 후보는 목록에서 빠집니다.
+**근거**는 식별자 일치, 과목 코드 일치, `isFallback`이 아닌 유효한 분기 조정 중 하나입니다. 길이·`additionalRules`·`globalRules`만 맞은 후보는 점수가 높아도 `"low"`입니다. 1순위가 `"high"`나 `"medium"`이면 `"low"` 후보는 목록에서 빠집니다.
 
 `ambiguous`는 **다른 기관**이 같은 `confidence` 등급으로 입력과 맞으면 `true`입니다. 기관마다 가장 높은 등급 하나로 셉니다. 옵션(`categories`·`kinds`·`include`·`exclude`·`minScore`·`limit`)으로 숨긴 기관도 셉니다. 앱이 신한은행만 지원해도 `110-436-387740`이 우체국 계좌일 수 있다는 사실은 그대로이기 때문입니다.
 
@@ -526,22 +526,24 @@ function defineInstitution<
 
 ### `AccountPattern`
 
-| 필드                  | 타입                           | 설명                                                                                                                       |
-| --------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `template`            | `PatternTemplate`              | 필수. `X`의 개수가 자릿수, `-`는 `formatted`의 묶음                                                                        |
-| `kind`                | `AccountKind`                  | 필수. 분기 규칙이 바꾸지 않으면 결과의 `kind`                                                                              |
-| `identifierPosition`  | `DigitSpan`                    | 식별 자리. `identifiers`나 `identifierRange`와 함께 있어야 점수에 반영                                                     |
-| `identifiers`         | `readonly string[]`            | 식별 자리에 허용하는 값. 각각 `identifierPosition.length` 자리                                                             |
-| `identifierRange`     | `{ from: number; to: number }` | 식별 자리에 허용하는 숫자 범위(양 끝 포함). `identifiers`와 둘 중 하나만 맞아도 일치                                       |
-| `subjectPosition`     | `DigitSpan`                    | 과목 자리. 식별 자리와 겹치면 겹친 숫자는 한 번만 점수에 반영                                                              |
-| `subjects`            | `readonly Subject[]`           | 과목 자리에서 인식할 과목. 같은 코드가 여러 번이면 첫 선언                                                                 |
-| `services`            | `CmsServices`                  | PDF 서비스 4열. `capabilities.services`와 `allowsWithdrawal`의 기준. 생략하면 `services: null`이고 출금 여부는 종류로 판단 |
-| `validatesCheckDigit` | `boolean`                      | `false`면 등록한 verifier를 실행하지 않고 `validatedCheckDigit: null`                                                      |
-| `branchRule`          | `BranchRule`                   | 일치 후 기관·종류·가상 여부를 조정하는 [분기 규칙](#definebranchrule)                                                      |
-| `additionalRules`     | `readonly AdditionalRule[]`    | 패턴을 거르고 가산하는 [술어](#additionalrule-globalrule-checkdigitverifier)                                               |
-| `effectiveFrom`       | `string`                       | 형식 적용일(`YYYY-MM-DD`). 정보용이며 날짜로 거르지 않음                                                                   |
-| `note`                | `string`                       | 메모. 보통 PDF 비고                                                                                                        |
-| `checkDigitPosition`  | `DigitSpan`                    | **deprecated**. 사용하지 않음. verifier가 자기 자리를 알고 있음                                                            |
+| 필드                                | 타입                           | 설명                                                                                                                       |
+| ----------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `template`                          | `PatternTemplate`              | 필수. `X`의 개수가 자릿수, `-`는 `formatted`의 묶음                                                                        |
+| `kind`                              | `AccountKind`                  | 필수. 분기 규칙이 바꾸지 않으면 결과의 `kind`                                                                              |
+| `requiredPrefix`                    | `string`                       | 필수 앞자리. 입력 중에도 이미 입력한 숫자가 다르면 패턴 제외. 가산점 없음                                                  |
+| `identifierPosition`                | `DigitSpan`                    | 식별 자리. `identifiers`나 `identifierRange`와 함께 있어야 점수에 반영                                                     |
+| `identifiers`                       | `readonly string[]`            | 식별 자리에 허용하는 값. 각각 `identifierPosition.length` 자리                                                             |
+| `identifierRange`                   | `{ from: number; to: number }` | 식별 자리에 허용하는 숫자 범위(양 끝 포함). `identifiers`와 둘 중 하나만 맞아도 일치                                       |
+| `subjectPosition`                   | `DigitSpan`                    | 과목 자리. 식별 자리와 겹치면 겹친 숫자는 한 번만 점수에 반영                                                              |
+| `subjects`                          | `readonly Subject[]`           | 과목 자리에서 인식할 과목. 같은 코드가 여러 번이면 첫 선언                                                                 |
+| `services`                          | `CmsServices`                  | PDF 서비스 4열. `capabilities.services`와 `allowsWithdrawal`의 기준. 생략하면 `services: null`이고 출금 여부는 종류로 판단 |
+| `excludedAdditionalServicePrefixes` | `readonly string[]`            | 입력이 목록의 코드로 시작하면 과목 예외 적용 후 `additionalServices`만 `false`로 설정                                      |
+| `validatesCheckDigit`               | `boolean`                      | `false`면 등록한 verifier를 실행하지 않고 `validatedCheckDigit: null`                                                      |
+| `branchRule`                        | `BranchRule`                   | 일치 후 기관·종류·가상 여부를 조정하는 [분기 규칙](#definebranchrule)                                                      |
+| `additionalRules`                   | `readonly AdditionalRule[]`    | 패턴을 거르고 가산하는 [술어](#additionalrule-globalrule-checkdigitverifier)                                               |
+| `effectiveFrom`                     | `string`                       | 형식 적용일(`YYYY-MM-DD`). 정보용이며 날짜로 거르지 않음                                                                   |
+| `note`                              | `string`                       | 메모. 보통 PDF 비고                                                                                                        |
+| `checkDigitPosition`                | `DigitSpan`                    | **deprecated**. 사용하지 않음. verifier가 자기 자리를 알고 있음                                                            |
 
 `DigitSpan`은 정규화한 숫자열 안의 연속 구간 `{ start, length }`입니다(`start`는 0부터). 식별자·과목 코드 없이 길이만으로 일치하는 패턴은 항상 `"low"`입니다.
 
@@ -614,14 +616,14 @@ function defineBranchRule(rule: BranchRule): BranchRule;
 | `describe`         | 조건 요약(문서·디버깅용)                                                           |
 | `evaluate(digits)` | 정규화한 입력 전체(길이 무관)를 받아 `BranchRuleResult`나 `null`(변경 없음)을 반환 |
 
-| `BranchRuleResult` 필드 | 설명                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| `institutionId`         | 이 ID의 기관으로 재배정. detector에 없는 ID면 원래 기관 유지                          |
-| `kindOverride`          | 결과 `kind`를 대체                                                                    |
-| `virtualOverride`       | `capabilities.virtual`을 대체                                                         |
-| `isFallback`            | "그 외" 분기 표시. 조정은 적용되지만 근거로 세지 않고 `branchRuleMatch`도 더하지 않음 |
+| `BranchRuleResult` 필드 | 설명                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `institutionId`         | 이 ID의 기관으로 재배정. 미등록 ID면 원래 기관을 유지하고 분기 근거와 가산점을 주지 않음 |
+| `kindOverride`          | 결과 `kind`를 대체                                                                       |
+| `virtualOverride`       | `capabilities.virtual`을 대체                                                            |
+| `isFallback`            | 기본 분기. 분기 자체는 근거가 아니며 별도 식별자나 과목 근거가 있어야 가산함             |
 
-조정을 반환하면 후보에 근거(식별자·과목 일치 또는 이 규칙 자체)가 있을 때 `scoring.branchRuleMatch`를 더합니다. `isFallback`이 아닌 조정은 그 자체로 근거입니다. 필터(`categories`·`include` 등)는 재배정된 기관을 기준으로 적용합니다.
+재배정 대상이 등록돼 있거나 `institutionId`를 생략한 분기만 채점합니다. `isFallback`이 아닌 조정은 그 자체로 근거입니다. 후보에 근거가 있으면 `scoring.branchRuleMatch`를 더합니다. 대상이 없어도 `kindOverride`와 `virtualOverride`는 적용합니다. 필터는 최종 기관과 종류를 기준으로 적용합니다.
 
 ```ts
 import { defineBranchRule } from "korean-account";

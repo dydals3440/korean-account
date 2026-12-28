@@ -80,7 +80,7 @@ const accountSchema = createAccountSchema({
 
 - Institutions that share a numbering scheme cannot be told apart from the number alone; `ambiguous` is `true` then.
 - Check-digit algorithms are not public, so none are built in; register your own with `checkDigitVerifiers`.
-- By default, candidates appear once the input is within one digit of a pattern length. Pass `{ partial: true }` to suggest from a typed prefix; those suggestions are always `low`, so list them but never preselect one.
+- By default, candidates appear once the input is within one digit of a pattern length. Use `{ partial: true }` only for suggestions while typing. A complete short number can also start a longer format, so rerun with the default options before preselecting a bank.
 - `capabilities` are static facts from the KFTC tables, not a guarantee for a specific account.
 
 ## Documentation

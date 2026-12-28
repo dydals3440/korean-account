@@ -83,7 +83,7 @@ export interface DetectionCapabilities {
    */
   readonly validatedCheckDigit: boolean | null;
   /**
-   * The PDF service columns of the matched format with the subject's per-code exceptions
+   * The PDF service columns of the matched format with subject and prefix exceptions
    * applied; `null` when the pattern declares no `services`.
    */
   readonly services: CmsServices | null;
@@ -240,10 +240,10 @@ export interface DetectOptions<TId extends string = string> {
    * more digits, so a typed prefix such as Kakao Bank's `3333` already finds candidates. Without
    * it, only formats within one digit of the input length are scored.
    *
-   * A prefix earns only half the identifier and subject points and no length points, so these
-   * candidates are `"low"`: list them as suggestions, never preselect one, and never call a paid
-   * lookup on them. Complete numbers rank the same with or without it, so it can stay on while
-   * the user types. Registered check-digit verifiers then also receive short digit strings.
+   * Short prefixes earn half the code points and no length points. Use these results only for
+   * suggestions: a complete short format may also be a prefix of a longer one, changing the
+   * ranking. Recheck with this option off before submission. Registered check-digit verifiers
+   * also receive short digit strings.
    *
    * @default false
    */
@@ -281,7 +281,7 @@ export interface ScoringWeights {
   /** Per detector-level `GlobalRule` that returns `true`. @default 1 */
   readonly globalRule?: number | undefined;
   /**
-   * The matched pattern's `branchRule` returned an adjustment and the match has evidence: an
+   * The matched pattern's `branchRule` returned a resolvable adjustment with evidence: an
    * identifier or subject match, or a branch that is not a fallback
    * (see `BranchRuleResult.isFallback`).
    *

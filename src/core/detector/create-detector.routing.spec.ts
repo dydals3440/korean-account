@@ -101,6 +101,18 @@ describe("기관 필터는 최종 분기 결과에 적용한다", () => {
     });
   });
 
+  test.each(["12343456789", "212345678901", "48112345678901"])(
+    "수협중앙회를 뺀 구성에서 %s의 중앙회 분기를 수협은행 근거로 쓰지 않는다",
+    (input) => {
+      const bankOnly = detector.remove("suhyup-coop");
+
+      expect(bankOnly.detect(input)).toMatchObject([
+        { institution: { id: "suhyup" }, score: 3, confidence: "low" },
+      ]);
+      expect(detector.detect(input, { include: ["suhyup"] })).toEqual([]);
+    },
+  );
+
   test("대체 분기로만 라우팅된 후보는 근거가 없어 low 다", () => {
     // Given
     const input = "112345678901";
@@ -143,6 +155,8 @@ describe("기관 필터는 최종 분기 결과에 적용한다", () => {
         {
           template: patternTemplate("XXXXXXXXXXXX"),
           kind: "new",
+          identifierPosition: { start: 0, length: 3 },
+          identifiers: ["123"],
           branchRule: {
             describe: "custom-route",
             evaluate: () => ({ institutionId: "target", kindOverride: "incoming-only" }),
@@ -177,7 +191,12 @@ describe("기관 필터는 최종 분기 결과에 적용한다", () => {
 
     // Then
     expect(routedResults[0]?.institution.id).toBe("target");
-    expect(unroutedResults[0]?.institution.id).toBe("source");
+    expect(unroutedResults[0]).toMatchObject({
+      institution: { id: "source" },
+      kind: "incoming-only",
+      score: 9,
+      confidence: "high",
+    });
     expect(unroutedNonBankResults).toEqual([]);
   });
 });

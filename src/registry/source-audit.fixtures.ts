@@ -1,4 +1,4 @@
-// Independently transcribed from the 2026.05.08 PDF; see docs/source-audit.md.
+// Independently transcribed from the 2026.12.07 PDF; see docs/source-audit.md.
 export const SOURCE_FORMATS = [
   {
     id: "kdb",
@@ -207,8 +207,8 @@ export const SOURCE_FORMATS = [
   },
   {
     id: "hyundai-motor-sec",
-    pages: [16],
-    lengths: [8],
+    pages: [16, 21],
+    lengths: [8, 10],
   },
   {
     id: "kiwoom",

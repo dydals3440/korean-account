@@ -109,6 +109,11 @@ function scorePattern(
   pattern: AccountPattern,
   weights: ResolvedScoringWeights,
 ): PatternScore {
+  const prefix = pattern.requiredPrefix;
+  if (prefix !== undefined && !digits.startsWith(prefix) && !prefix.startsWith(digits)) {
+    return NO_PATTERN_MATCH;
+  }
+
   const lookup = getPatternLookup(pattern);
   const fit = measureLengthFit(digits.length, lookup.digitCount);
   const rules = pattern.additionalRules ?? [];

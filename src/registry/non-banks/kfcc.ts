@@ -1,6 +1,8 @@
 import { cmsServices, defineInstitution, defineSubject, patternTemplate } from "../../core/define";
 import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
 
+const NEW_ACCOUNT_PREFIX = "9";
+
 export const kfcc = defineInstitution({
   id: "kfcc",
   code: "045",
@@ -27,6 +29,7 @@ export const kfcc = defineInstitution({
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
       effectiveFrom: "2009-09-21",
+      requiredPrefix: NEW_ACCOUNT_PREFIX,
       identifierPosition: { start: 0, length: 4 },
       /** p.9 "9" + 과목(3): 002~005 and virtual 037 (no 001). */
       identifiers: ["9002", "9003", "9004", "9005", "9037"],
@@ -50,6 +53,7 @@ export const kfcc = defineInstitution({
       kind: "incoming-only",
       services: cmsServices("directCredit", "additionalServices"),
       effectiveFrom: "2009-09-21",
+      requiredPrefix: NEW_ACCOUNT_PREFIX,
       identifierPosition: { start: 0, length: 4 },
       identifiers: ["9206", "9207", "9210"],
       subjectPosition: { start: 1, length: 3 },
@@ -62,6 +66,7 @@ export const kfcc = defineInstitution({
       kind: "incoming-only",
       services: cmsServices("directCredit", "additionalServices"),
       effectiveFrom: "2009-09-21",
+      requiredPrefix: NEW_ACCOUNT_PREFIX,
       identifierPosition: { start: 0, length: 4 },
       identifiers: ["9200", "9202", "9205", "9208", "9209", "9212"],
       subjectPosition: { start: 1, length: 3 },

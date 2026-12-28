@@ -14,6 +14,7 @@ export const savingsBank = defineInstitution({
       template: patternTemplate("XXX-XX-XX-XXXXXX-X"),
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
+      excludedAdditionalServicePrefixes: ["003", "007", "063", "065", "130"],
       subjectPosition: { start: 5, length: 2 },
       subjects: [
         defineSubject({ code: "13", category: "ordinary" }),
