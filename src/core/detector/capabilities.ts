@@ -32,10 +32,11 @@ export function verifyCheckDigit(
   return verifier === undefined ? null : verifier(digits);
 }
 
-/** The pattern's PDF services with the matched subject's per-code exceptions applied. */
+/** Applies subject exceptions, then prefix exclusions, to the pattern's PDF services. */
 export function resolveServices(
   pattern: AccountPattern,
   subject: Subject | null,
+  digits: string,
 ): CmsServices | null {
   const base = pattern.services;
   if (base === undefined) {
@@ -43,11 +44,14 @@ export function resolveServices(
   }
   // Key by key, so an explicit `undefined` exception keeps the pattern value instead of erasing it.
   const exceptions = subject?.services;
+  const excluded = pattern.excludedAdditionalServicePrefixes?.some((prefix) =>
+    digits.startsWith(prefix),
+  );
   return {
     virtualAccount: exceptions?.virtualAccount ?? base.virtualAccount,
     directDebit: exceptions?.directDebit ?? base.directDebit,
     directCredit: exceptions?.directCredit ?? base.directCredit,
-    additionalServices: exceptions?.additionalServices ?? base.additionalServices,
+    additionalServices: !excluded && (exceptions?.additionalServices ?? base.additionalServices),
   };
 }
 
@@ -55,7 +59,7 @@ export interface CapabilityInput {
   readonly kind: AccountKind;
   /** The matched subject as declared, or `null`. */
   readonly subject: Subject | null;
-  /** The pattern's services with the subject's exceptions applied, or `null`. */
+  /** The pattern's services after subject and prefix exceptions, or `null`. */
   readonly services: CmsServices | null;
   readonly virtualOverride: boolean | null;
   readonly validatedCheckDigit: boolean | null;

@@ -144,8 +144,8 @@ export type AdditionalRule = (digits: string) => boolean;
  */
 export interface BranchRuleResult {
   /**
-   * Id of the institution to attribute the account to instead. Ignored when the detector has
-   * no institution with this id.
+   * Id to attribute the account to instead. An unregistered target leaves the source in place
+   * and contributes neither evidence nor a bonus. Kind and virtual overrides still apply.
    */
   readonly institutionId?: string | undefined;
   /** Replaces `matchedPattern.kind` as `DetectionResult.kind`. */
@@ -154,7 +154,7 @@ export interface BranchRuleResult {
   readonly virtualOverride?: boolean | undefined;
   /**
    * Marks an "otherwise" branch whose condition proves nothing: its adjustments still apply,
-   * but it neither counts as evidence nor earns `ScoringWeights.branchRuleMatch`.
+   * but a bonus requires independent identifier or subject evidence.
    */
   readonly isFallback?: boolean | undefined;
 }
@@ -163,9 +163,9 @@ export interface BranchRuleResult {
  * Digit-based rule that reroutes or reclassifies a match after its pattern is chosen, e.g. the
  * split between Suhyup Bank and Suhyup Central. Declare one with `defineBranchRule`.
  *
- * Runs only on the institution's best pattern. An adjustment adds
+ * Runs only on the institution's best pattern. A resolvable adjustment adds
  * `ScoringWeights.branchRuleMatch` when the match has evidence, and an adjustment that is not
- * a fallback counts as evidence on its own.
+ * a fallback counts as evidence on its own only when its target is registered or omitted.
  *
  * @example
  * const routeToCoop = defineBranchRule({
@@ -211,6 +211,8 @@ export interface AccountPattern {
   readonly template: PatternTemplate;
   /** Kind assigned to matches unless `branchRule` overrides it. */
   readonly kind: AccountKind;
+  /** Required leading digits, also checked as the user types. Never adds score. */
+  readonly requiredPrefix?: string | undefined;
   /**
    * Where the institution identifier sits. Scores only together with `identifiers` or
    * `identifierRange`; on its own it only feeds `extractIdentifier`.
@@ -238,6 +240,8 @@ export interface AccountPattern {
    * derives withdrawal from the kind.
    */
   readonly services?: CmsServices | undefined;
+  /** Leading codes that disable only CMS additional services, after subject exceptions. */
+  readonly excludedAdditionalServicePrefixes?: readonly string[] | undefined;
   /**
    * `false` skips any registered `CheckDigitVerifier`, leaving
    * `capabilities.validatedCheckDigit` `null`; `undefined` or `true` runs it.

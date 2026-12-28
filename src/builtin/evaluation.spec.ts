@@ -2,7 +2,8 @@ import { describe, expect, test } from "vitest";
 
 import { extractIdentifier } from "../core/account/extract-identifier";
 import { normalizeAccount } from "../core/account/normalize-account";
-import { type InstitutionId, institutions } from "../registry";
+import { createDetector } from "../core/detector/create-detector";
+import { hyundaiMotorSec, type InstitutionId, institutions, kakao } from "../registry";
 import type { DetectionResult } from "../types";
 import { detect } from "./detect";
 import { FIXTURES } from "./detect.fixtures";
@@ -350,7 +351,18 @@ describe("평가 기준: 입력 중 제안(partial)", () => {
   const expectedIdOf = (sample: (typeof samples)[number]): string =>
     sample.pattern.branchRule?.evaluate(sample.digits)?.institutionId ?? sample.institution.id;
 
-  test("완성된 번호는 partial 여부와 관계없이 결과 전체가 같다", () => {
+  test("짧은 형식의 완성값이 긴 형식의 앞자리와 겹치면 partial이 순위를 바꾼다", () => {
+    const detector = createDetector([hyundaiMotorSec, kakao]);
+    const input = "33331234";
+
+    const submitted = detector.detect(input);
+    const suggestions = detector.detect(input, { partial: true });
+
+    expect(submitted[0]?.institution.id).toBe("hyundai-motor-sec");
+    expect(suggestions[0]?.institution.id).toBe("kakao");
+  });
+
+  test("식별 근거가 있는 완성 표본에서는 partial 여부와 관계없이 결과 전체가 같다", () => {
     // Given
     const inputs = samples.map((sample) => sample.digits);
 
@@ -390,7 +402,7 @@ describe("평가 기준: 입력 중 제안(partial)", () => {
     expect(partialRecall).toBeGreaterThan(defaultRecall);
   });
 
-  test("입력 중 제안은 근거가 있어도 모두 low 다", () => {
+  test("네 자리 앞부분으로 제안한 내장 후보는 모두 low다", () => {
     // Given
     const prefixes = samples.map((sample) => sample.digits.slice(0, 4));
 

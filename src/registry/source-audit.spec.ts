@@ -11,7 +11,7 @@ function scoped(id: InstitutionId, digits: string) {
   return createDetector([getInstitution(id)]).detect(digits)[0];
 }
 
-describe("2026.05.08 PDF의 독립 길이 기대값", () => {
+describe("2026.12.07 PDF의 독립 길이 기대값", () => {
   test("대조표가 레지스트리의 57개 기관 id 를 모두 포함한다", () => {
     // Given
     const registryIds = institutions.map((institution) => institution.id).toSorted();
@@ -104,6 +104,95 @@ describe("제주 — PDF p.8의 열거 식별자", () => {
       expect(result?.subject !== undefined).toBe(isListed);
     },
   );
+});
+
+describe("새마을금고 신계좌 고정값 (PDF p.9)", () => {
+  const codes = [
+    "002",
+    "003",
+    "004",
+    "005",
+    "037",
+    "206",
+    "207",
+    "210",
+    "200",
+    "202",
+    "205",
+    "208",
+    "209",
+    "212",
+  ];
+
+  test.each(codes)("과목 %s는 첫 숫자가 9일 때만 신계좌 근거로 쓴다", (code) => {
+    const detector = createDetector([getInstitution("kfcc")]);
+    const suffix = `${code}123456789`;
+
+    const valid = detector.detect(`9${suffix}`)[0];
+    const others = Array.from("012345678", (digit) => detector.detect(digit + suffix)[0]);
+
+    expect(valid).toMatchObject({ subject: { code }, score: 10, confidence: "high" });
+    for (const result of others) {
+      expect(result).toMatchObject({ kind: "old", score: 3, confidence: "low" });
+      expect(result?.subject).toBeUndefined();
+    }
+  });
+
+  test.each(["09", "10", "13"])("구계좌 과목 %s를 입금전용으로 오인하지 않는다", (code) => {
+    const result = scoped("kfcc", `1206-${code}-3456789`);
+
+    expect(result).toMatchObject({
+      kind: "old",
+      subject: { code },
+      score: 7,
+      capabilities: { allowsWithdrawal: true },
+    });
+  });
+
+  test("입력 중에도 고정값이 맞지 않으면 신계좌를 제안하지 않는다", () => {
+    const detector = createDetector([getInstitution("kfcc")]);
+
+    expect(detector.detect("1206", { partial: true })).toEqual([]);
+    expect(detector.detect("9206", { partial: true })[0]?.subject?.code).toBe("206");
+  });
+
+  test("우리은행 1002의 단독 high를 가리지 않는다", () => {
+    expect(detect("1002-123-456789")).toMatchObject([
+      { institution: { id: "woori" }, score: 10, confidence: "high", ambiguous: false },
+    ]);
+  });
+});
+
+describe("상호저축은행 부가서비스 예외 (PDF p.9)", () => {
+  test.each(["003", "007", "063", "065", "130"])("%s는 부가서비스만 제외한다", (code) => {
+    const detector = createDetector([getInstitution("savings-bank")]);
+    const suffix = "-12-13-456789-0";
+
+    const excluded = detector.detect(code + suffix)[0];
+    const regular = detector.detect("004" + suffix)[0];
+
+    expect(regular?.capabilities.services?.additionalServices).toBe(true);
+    expect(excluded?.capabilities).toEqual({
+      ...regular?.capabilities,
+      services: { ...regular?.capabilities.services, additionalServices: false },
+    });
+    expect(excluded?.score).toBe(regular?.score);
+  });
+});
+
+describe("현대차증권 (PDF p.16·21)", () => {
+  test.each([
+    ["12345678", 3],
+    ["123456789", 1],
+    ["1234567890", 3],
+    ["12345678901", 1],
+  ] as const)("%s는 길이만 맞아 %i점 low다", (input, score) => {
+    expect(scoped("hyundai-motor-sec", input)).toMatchObject({ score, confidence: "low" });
+  });
+
+  test("12자리는 길이 허용 범위 밖이다", () => {
+    expect(scoped("hyundai-motor-sec", "123456789012")).toBeUndefined();
+  });
 });
 
 describe("교보 — PDF p.16·20", () => {

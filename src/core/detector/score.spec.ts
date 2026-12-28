@@ -24,6 +24,24 @@ function lengthBonus(len: number): number {
 }
 
 describe("scoreInstitution", () => {
+  test("여러 자리 고정값은 입력한 부분만 비교하고 식별자 점수를 올리지 않는다", () => {
+    const institution = makeInstitution([
+      {
+        template: patternTemplate("XXX-XXX"),
+        kind: "new",
+        requiredPrefix: "123",
+        identifierPosition: { start: 0, length: 1 },
+        identifiers: ["1"],
+      },
+    ]);
+
+    const matching = scoreInstitution("12", institution, []);
+    const conflicting = scoreInstitution("13", institution, []);
+
+    expect(matching.score).toBe(Math.floor(weights.identifierMatch / 2));
+    expect(conflicting.matchedPattern).toBeNull();
+  });
+
   describe("빈 입력 / 빈 패턴", () => {
     test("빈 digits면 0점과 매칭 없음을 반환한다", () => {
       // Given

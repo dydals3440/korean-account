@@ -11,7 +11,7 @@ const builtinDetector = createDetector(institutions);
  * Input goes through {@link normalizeAccount}, so hyphens, spaces and full-width digits are
  * accepted as typed or pasted. By default an institution is scored only when one of its patterns
  * is within one digit of the input length, so candidates appear once the number is nearly
- * complete; pass `partial: true` to suggest `"low"` candidates from a typed prefix.
+ * complete; pass `partial: true` for suggestions while typing and omit it on submission.
  * Candidates are ordered by confidence band, then evidence, score, the {@link prevalence} prior
  * and account kind, so a match backed only by length never outranks one backed by its digits.
  * Each institution appears at most once, even when a branch rule reroutes several readings to it.

@@ -69,18 +69,17 @@ for (const candidate of detect("110-436-387740", { limit: 3 })) {
 > [!IMPORTANT]
 > 결과는 **번호 체계상 가능한 후보**입니다. 계좌가 실제로 있는지, 예금주가 누구인지는 알려 주지 않습니다.
 
-1. 입력하는 동안 `detect`로 후보를 보여 줍니다. 첫 후보가 `high`이고 `ambiguous`가 `false`면 미리 선택해 둬도 됩니다.
-2. 그 밖의 경우에는 후보 목록을 보여 주고 사용자가 은행을 확정하게 합니다.
+1. 입력 중에는 `partial: true`로 후보 목록만 보여 줍니다.
+2. 입력을 마치면 기본 모드로 다시 탐지합니다. 첫 후보가 `high`이고 `ambiguous`가 `false`일 때만 미리 선택하고 사용자가 은행을 확정하게 합니다.
 3. 확정한 은행 코드로 예금주 조회 API를 호출합니다.
 
 ```ts
 import { detect } from "korean-account";
 
-function suggestBank(input: string) {
-  // partial: 입력 중에도 앞자리로 후보를 제안합니다(완성된 번호의 결과는 같음).
-  const candidates = detect(input, { limit: 3, partial: true });
+function suggestBank(input: string, isTyping: boolean) {
+  const candidates = detect(input, { limit: 3, partial: isTyping });
   const [top] = candidates;
-  const isConfident = top !== undefined && top.confidence === "high" && !top.ambiguous;
+  const isConfident = !isTyping && top !== undefined && top.confidence === "high" && !top.ambiguous;
   return { preselected: isConfident ? top.institution : null, candidates };
 }
 ```
@@ -147,9 +146,9 @@ const payload = detectionSchema.parse(await request.json());
 
 - 같은 번호 체계를 쓰는 기관은 번호만으로 가를 수 없습니다. 예를 들어 `110-436-387740`은 신한·우체국·신협 형식에 모두 맞습니다. 이때 `ambiguous`가 `true`입니다.
 - 검증번호 알고리즘은 공개되지 않아 내장하지 않았습니다. 알고 있다면 `checkDigitVerifiers`로 넣을 수 있습니다.
-- 기본값은 입력이 패턴 길이에 가까워졌을 때(±1자리) 후보를 냅니다. 입력 중 앞자리로 제안하려면 `detect(input, { partial: true })`를 씁니다. 이때 후보는 항상 `low`이므로 목록으로만 보여 주고 미리 선택하지 않습니다.
+- 기본 모드는 입력 길이가 패턴과 1자리 이내로 차이 나는 기관을 찾습니다. `partial: true`는 더 긴 형식도 검사하므로 짧은 번호를 다 입력한 뒤에도 순위가 달라질 수 있습니다.
 - `capabilities`는 PDF에 적힌 정적 정보입니다. 실제 자동이체 가능 여부는 기관과 계약 조건에 따라 다릅니다.
-- 레지스트리는 금융결제원 「참가기관별 CMS 계좌번호 체계」(2026.05.08, [2026.11.11 게시](https://www.cmsedi.or.kr/cms/board/workdata/view/1031)) 기준입니다. 원문과의 차이와 해석은 [PDF 대조 기록](https://github.com/dydals3440/korean-account/blob/main/docs/source-audit.md)에 있습니다.
+- 레지스트리는 금융결제원 「참가기관별 CMS 계좌번호 체계」(2026.12.07, [2026.12.15 게시](https://www.cmsedi.or.kr/cms/board/workdata/view/1031)) 기준입니다. 원문과의 차이와 해석은 [PDF 대조 기록](https://github.com/dydals3440/korean-account/blob/main/docs/source-audit.md)에 있습니다.
 
 ## 문서
 

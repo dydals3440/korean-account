@@ -44,13 +44,13 @@ export function suggestBank(input: string): BankSuggestion {
 }
 ```
 
-| 입력              | `preselected` | `options`                     | 비고                                        |
-| ----------------- | ------------- | ----------------------------- | ------------------------------------------- |
-| `3333-12-3456789` | `kakao`       | `kakao`                       | 단독 `"high"`                               |
-| `110-436-387740`  | `null`        | `shinhan`, `post`, `shinhyup` | 세 기관이 같은 `"high"`                     |
-| `1002-123-456789` | `null`        | `woori`, `kfcc`               | 우리은행 10점, 새마을금고 8점 모두 `"high"` |
-| `000000000000`    | `null`        | 없음                          | 근거 없는 `"low"` 후보뿐                    |
-| `333312345678`    | `nh`          | `nh`, `kakao`                 | 카카오뱅크 번호를 12자리까지 입력한 상태    |
+| 입력              | `preselected` | `options`                     | 비고                                     |
+| ----------------- | ------------- | ----------------------------- | ---------------------------------------- |
+| `3333-12-3456789` | `kakao`       | `kakao`                       | 단독 `"high"`                            |
+| `110-436-387740`  | `null`        | `shinhan`, `post`, `shinhyup` | 세 기관이 같은 `"high"`                  |
+| `1002-123-456789` | `woori`       | `woori`                       | 우리은행 10점 단독 `"high"`              |
+| `000000000000`    | `null`        | 없음                          | 근거 없는 `"low"` 후보뿐                 |
+| `333312345678`    | `nh`          | `nh`, `kakao`                 | 카카오뱅크 번호를 12자리까지 입력한 상태 |
 
 마지막 줄처럼 입력 중에는 다른 기관의 형식이 단독 `"high"`가 될 수 있습니다. 미리 선택은 입력이 바뀔 때마다 다시 계산하고, 사용자가 직접 고른 값이 항상 이기게 합니다.
 
@@ -262,7 +262,7 @@ zod 스키마를 쓰려면 zod 3.24 이상이어야 합니다. zod 3.23은 Stand
 ## 입력 중 후보 표시
 
 ```tsx
-import { detect } from "korean-account";
+import { detect, normalizeAccount } from "korean-account";
 import { useDeferredValue, useMemo, useState } from "react";
 
 export function AccountInput() {
@@ -271,7 +271,7 @@ export function AccountInput() {
   // 3자리 미만은 후보가 너무 많아 의미가 없으므로 기다립니다.
   const candidates = useMemo(
     () =>
-      deferred.replace(/\D/g, "").length < 3 ? [] : detect(deferred, { limit: 3, partial: true }),
+      normalizeAccount(deferred).length < 3 ? [] : detect(deferred, { limit: 3, partial: true }),
     [deferred],
   );
 
@@ -292,7 +292,7 @@ export function AccountInput() {
 }
 ```
 
-`partial: true`는 입력이 아직 짧을 수 있다고 보고 더 긴 형식의 앞자리 일치도 후보로 냅니다. 예를 들어 `3333`만 입력해도 카카오뱅크가 1순위로 나옵니다. 앞자리 일치는 항상 `low`이므로 목록으로만 보여 주고, 번호를 다 입력한 뒤의 `high` 결과로만 미리 선택합니다. 완성된 번호의 결과는 partial 여부와 같으므로 입력하는 내내 켜 둬도 됩니다. `detect`는 동기 함수이므로 매 입력마다 호출해도 됩니다.
+`partial: true`로 `3333`만 입력해도 카카오뱅크가 1순위로 나옵니다. 다만 현대차증권과 카카오뱅크만 등록하면 `33331234`는 기본 모드에서 현대차증권 8자리이고 입력 중에는 카카오뱅크 앞자리가 먼저 나옵니다. 입력 중에는 목록만 보여 주고 제출 전에는 기본 모드로 다시 탐지합니다.
 
 ## 입력 중 포맷팅
 
@@ -357,10 +357,10 @@ export function BankField({ account }: { account: string }) {
 
 ## 자동이체 등록 전 출금 가능 확인
 
-사용자가 확정한 기관의 후보에서 `capabilities.allowsWithdrawal`을 읽습니다. 이 값은 PDF의 출금이체 열과 과목 비고를 따릅니다.
+사용자가 확정한 기관의 후보를 찾고 입력 길이가 형식과 정확히 맞는지 확인합니다. `medium`이어도 한 자리가 부족할 수 있습니다. 길이가 맞을 때만 `capabilities.allowsWithdrawal`을 읽습니다.
 
 ```ts
-import { accountKindLabels, detect } from "korean-account";
+import { accountKindLabels, detect, normalizeAccount } from "korean-account";
 
 type AutoDebitCheck =
   | { readonly status: "allowed" }
@@ -374,6 +374,14 @@ export function checkAutoDebit(input: string, confirmedInstitutionId: string): A
   if (candidate === undefined || candidate.confidence === "low") {
     return { status: "unknown", reason: "계좌 형식만으로는 출금 가능 여부를 알 수 없습니다." };
   }
+  const expectedLength = candidate.matchedPattern.template.replaceAll("-", "").length;
+  if (normalizeAccount(input).length !== expectedLength) {
+    return {
+      status: "unknown",
+      reason: "계좌번호 길이가 맞지 않습니다. 입력한 번호를 확인해 주세요.",
+    };
+  }
+
   if (!candidate.capabilities.allowsWithdrawal) {
     const product = candidate.capabilities.virtual
       ? accountKindLabels.virtual
@@ -383,13 +391,15 @@ export function checkAutoDebit(input: string, confirmedInstitutionId: string): A
   return { status: "allowed" };
 }
 
+checkAutoDebit("3333-12-345678", "kakao").status; // => "unknown" (한 자리 부족)
+checkAutoDebit("3333-12-3456789", "kakao").status; // => "allowed"
 checkAutoDebit("1712-3456-7890", "toss").status; // => "blocked" (토스뱅크 가상계좌)
 checkAutoDebit("123-716-12345-6", "gwangju").status; // => "blocked" (광주은행 ISA)
 checkAutoDebit("123456-64-12345-1", "nh").status; // => "allowed" (농협은행 가상계좌, PDF 출금이체 ○)
 checkAutoDebit("110-436-387740", "kb").status; // => "unknown" (국민은행 형식이 아님)
 ```
 
-`"allowed"`는 형식 기준입니다. 계좌 상태와 출금 동의는 CMS 등록 결과로 확인합니다. `"unknown"`은 거부 사유가 아니므로 등록을 시도하고 결과를 따릅니다.
+`"allowed"`는 형식 기준입니다. 계좌 상태와 출금 동의는 CMS 등록 결과로 확인합니다. `"unknown"`이면 번호와 기관부터 다시 확인합니다.
 
 ## 서버에서 탐지 결과 검증
 

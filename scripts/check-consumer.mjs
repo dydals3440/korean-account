@@ -16,7 +16,7 @@ const runtimeOnly = process.env.CONSUMER_RUNTIME_ONLY === "true";
 const legacyEsm = typescript === "5.1.6";
 const selected = process.argv.slice(2);
 // Latest published release; consumers upgrading from it must keep compiling and running.
-const BASELINE_VERSION = "0.5.2";
+const BASELINE_VERSION = "0.5.3";
 
 // Inferred schema types a consumer relies on, checked against each installed peer version.
 const INFERENCE_CHECKS = {
@@ -163,9 +163,14 @@ try {
               current.institutions.map(institution => institution.id),
               baseline.institutions.map(institution => institution.id),
             );
-            for (const input of [account, "3333-12-3456789", "1002-123-456789", "12345", "", "000000000000"]) {
-              const summarize = lib => lib.detect(input).map(result => lib.toDetectionPayload(result));
-              assert.deepEqual(summarize(current), summarize(baseline), input);
+            const woori = "1002-123-456789";
+            const summarize = (lib, input) => lib.detect(input).map(result => lib.toDetectionPayload(result));
+            const previousWoori = summarize(baseline, woori);
+            assert.deepEqual(previousWoori.map(row => row.institutionId), ["woori", "kfcc"]);
+            assert.deepEqual(summarize(current, woori), [{ ...previousWoori[0], ambiguous: false }]);
+            assert.equal(current.detectBest(woori)?.institution.id, "woori");
+            for (const input of [account, "3333-12-3456789", "12345", "", "000000000000"]) {
+              assert.deepEqual(summarize(current, input), summarize(baseline, input), input);
               assert.deepEqual(current.detectBest(input)?.institution.id, baseline.detectBest(input)?.institution.id, input);
               for (const result of current.detect(input)) {
                 assert.equal(typeof result.ambiguous, "boolean");

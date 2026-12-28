@@ -17,7 +17,7 @@ describe("resolveServices", () => {
     const withoutServices: AccountPattern = { template: pattern.template, kind: "new" };
 
     // When
-    const services = resolveServices(withoutServices, null);
+    const services = resolveServices(withoutServices, null, "12301123456");
 
     // Then
     expect(services).toBeNull();
@@ -32,7 +32,7 @@ describe("resolveServices", () => {
     };
 
     // When
-    const services = resolveServices(pattern, subject);
+    const services = resolveServices(pattern, subject, "12391123456");
 
     // Then
     expect(services).toEqual({
@@ -52,7 +52,7 @@ describe("resolveServices", () => {
     };
 
     // When
-    const services = resolveServices(pattern, subject);
+    const services = resolveServices(pattern, subject, "12301123456");
 
     // Then
     expect(services).toEqual(pattern.services);
@@ -63,7 +63,7 @@ describe("resolveServices", () => {
     const subject = null;
 
     // When
-    const services = resolveServices(pattern, subject);
+    const services = resolveServices(pattern, subject, "12301123456");
 
     // Then
     expect(services).toEqual(pattern.services);
