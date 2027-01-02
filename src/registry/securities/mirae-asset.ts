@@ -1,7 +1,7 @@
 import { defineInstitution } from "../../define";
 import { DEPOSIT_ONLY_SERVICES, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
-/** KFTC table p.15. Only the plain 12-digit format can be registered since 2017. */
+/** KFTC table p.15; since 2017 only 12 digits without a subject code can be registered. */
 export const miraeAsset = defineInstitution({
   id: "mirae-asset",
   code: "238",
@@ -13,21 +13,6 @@ export const miraeAsset = defineInstitution({
   userBaseMillions: 13,
   patterns: [
     { template: "XXXXXXXXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
-    {
-      template: "XXX-SS-XXXXXXX",
-      kind: "old",
-      services: REGULAR_ACCOUNT_SERVICES,
-      subjects: [{ category: "other", codes: ["20", "21", "22", "33", "39", "51", "58"] }],
-    },
-    {
-      template: "XXX-SS-XXXXXXX",
-      kind: "incoming-only",
-      services: DEPOSIT_ONLY_SERVICES,
-      subjects: [
-        { category: "other", codes: ["05", "15", "34", "37", "60", "62", "63", "90", "91"] },
-        { category: "isa", codes: ["92"] },
-      ],
-    },
     {
       template: "XXX-SS-XXXXXX",
       kind: "old",

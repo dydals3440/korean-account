@@ -14,7 +14,7 @@ export const boa = defineInstitution({
     { template: "XXXX-XXXXX-XX-X", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
     {
       template: "XXXX-XXXXXXXXXX",
-      kind: "incoming-only",
+      kind: "virtual",
       services: VIRTUAL_COLLECTION_SERVICES,
     },
   ],

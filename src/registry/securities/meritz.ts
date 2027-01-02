@@ -1,7 +1,7 @@
-import { cmsServices, defineInstitution } from "../../define";
+import { defineInstitution } from "../../define";
 import { DEPOSIT_ONLY_SERVICES, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
-/** KFTC table p.18. Subject codes belong to numbers opened before 2012-07-26. */
+/** KFTC table p.18; the 10-digit subject codes were given up in 2012. */
 export const meritz = defineInstitution({
   id: "meritz",
   code: "287",
@@ -17,29 +17,6 @@ export const meritz = defineInstitution({
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
       conditions: [{ start: 8, noneOf: ["00"] }],
-    },
-    {
-      template: "XXXX-XXXX-SS",
-      kind: "old",
-      services: REGULAR_ACCOUNT_SERVICES,
-      subjects: [{ category: "other", codes: ["15", "16"] }],
-    },
-    {
-      template: "XXXX-XXXX-SS",
-      kind: "incoming-only",
-      services: DEPOSIT_ONLY_SERVICES,
-      subjects: [
-        {
-          category: "other",
-          codes: ["11", "21", "22", "23", "31", "41", "42", "61", "71", "99"],
-        },
-      ],
-    },
-    {
-      template: "XXXX-XXXX-SS",
-      kind: "old",
-      services: cmsServices(),
-      subjects: [{ category: "other", codes: ["62", "63", "64", "65", "66"] }],
     },
     {
       template: "XXX-SS-XXXXXX",
