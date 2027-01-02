@@ -93,7 +93,7 @@ formatTyped("110123456", "shinhan"); // => "110-123-456"
 
 ## 폼 라이브러리와 함께 쓰기
 
-React Hook Form에서는 Zod 스키마를 리졸버에 넘깁니다.
+React Hook Form에서는 Zod 스키마를 리졸버에 넘깁니다. `onSubmit`은 입력한 그대로 받으므로 저장할 때 [`normalizeAccount`](./reference/account/normalize-account.md)를 적용하세요.
 
 ```tsx
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -102,11 +102,13 @@ import { accountSchema } from "korean-account/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-const transferSchema = z.object({ account: accountSchema, amount: z.number().positive() });
+const formSchema = z.object({ account: accountSchema });
 
-export function TransferForm({ onSubmit }: { onSubmit: (value: unknown) => void }) {
+type AccountFormProps = { onSubmit: (value: z.infer<typeof formSchema>) => void };
+
+export function AccountForm({ onSubmit }: AccountFormProps) {
   const { formState, handleSubmit, register, watch } = useForm({
-    resolver: zodResolver(transferSchema),
+    resolver: zodResolver(formSchema),
   });
   const best = detectBest(watch("account") ?? "");
 
