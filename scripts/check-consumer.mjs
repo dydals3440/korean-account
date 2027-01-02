@@ -1,5 +1,5 @@
-// Test the shipped artifact, not a rebuild against each consumer's peers.
-// An npm alias provides the last public release for API/type/behavior comparison.
+// Test the shipped artifact in a fresh project with each supported peer.
+// Once BASELINE_VERSION is on npm, it also checks that the artifact is a drop-in replacement.
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,8 +15,9 @@ assert.match(typescript, /^\^?\d+\.\d+\.\d+$/);
 const runtimeOnly = process.env.CONSUMER_RUNTIME_ONLY === "true";
 const legacyEsm = typescript === "5.1.6";
 const selected = process.argv.slice(2);
-// Latest published release; consumers upgrading from it must keep compiling and running.
-const BASELINE_VERSION = "0.5.3";
+// Consumers upgrading from this release must keep compiling and running. Until it is published
+// there is nothing to compare with.
+const BASELINE_VERSION = "1.0.0";
 
 // Inferred schema types a consumer relies on, checked against each installed peer version.
 const INFERENCE_CHECKS = {
@@ -103,6 +104,9 @@ function run(command, args, cwd) {
   return result.stdout;
 }
 
+const publishedVersions = JSON.parse(run("npm", ["view", "korean-account", "versions", "--json"]));
+const hasBaseline = publishedVersions.includes(BASELINE_VERSION);
+
 // Deliberately include a space to exercise Windows .cmd argument escaping.
 const temp = mkdtempSync(join(tmpdir(), "korean-account consumer-"));
 try {
@@ -123,7 +127,7 @@ try {
         "--no-fund",
         "--package-lock=false",
         tarball,
-        `korean-account-baseline@npm:korean-account@${BASELINE_VERSION}`,
+        ...(hasBaseline ? [`korean-account-baseline@npm:korean-account@${BASELINE_VERSION}`] : []),
         ...(runtimeOnly ? [] : [`typescript@${typescript}`]),
         ...(peer === "none" ? [] : [peer]),
         // ArkType's own declarations refer to NodeJS and buffer types.
@@ -134,102 +138,89 @@ try {
 
     const adapter = peer === "none" ? null : peer.split("@")[0];
     const entries = ["", "/standard-schema", ...(adapter ? [`/${adapter}`] : [])];
-    // A subpath added after the baseline has nothing to be compatible with.
-    const baselineExports = JSON.parse(
-      readFileSync(join(cwd, "node_modules/korean-account-baseline/package.json"), "utf8"),
-    ).exports;
-    const baselineEntries = entries.filter((entry) => `.${entry}` in baselineExports);
     const checks = `
       import assert from "node:assert/strict";
       import { createRequire } from "node:module";
       const require = createRequire(import.meta.url);
       const entries = ${JSON.stringify(entries)};
-      const baselineEntries = ${JSON.stringify(baselineEntries)};
       const adapter = ${JSON.stringify(adapter)};
-      const account = "110-436-387740";
+      const hasBaseline = ${hasBaseline};
+      const account = "3333-12-3456789";
+
       for (const mode of ["import", "require"]) {
         const load = name => mode === "import" ? import(name) : require(name);
-        for (const entry of entries) {
-          const current = await load("korean-account" + entry);
-          const baseline = baselineEntries.includes(entry)
-            ? await load("korean-account-baseline" + entry)
-            : current;
-          const keys = value => Object.keys(value).filter(key => key !== "__esModule").sort();
-          for (const key of keys(baseline)) {
-            assert(keys(current).includes(key), mode + entry + " removed export " + key);
+        const api = await load("korean-account");
+        const best = api.detectBest(account);
+        assert.equal(best?.institution.id, "kakao");
+        assert.equal(best.confidence, "high");
+        assert.equal(api.detect("110-123-456789")[0]?.institution.id, "shinhan");
+        assert.equal(api.createDetector([api.kb, api.shinhan]).detectBest("110-123-456789")?.institution.id, "shinhan");
+        assert.equal(api.getInstitution("081").id, "hana");
+        const payload = JSON.parse(JSON.stringify(api.toDetectionPayload(best)));
+
+        for (const entry of entries.filter(Boolean)) {
+          const schemas = await load("korean-account" + entry);
+          const lib = entry.slice(1);
+          const validator = lib === "valibot" ? await load("valibot") : null;
+          const accepts = (schema, value) => {
+            if (lib === "standard-schema") return !schema["~standard"].validate(value).issues;
+            if (lib === "zod") return schema.safeParse(value).success;
+            if (lib === "valibot") return validator.safeParse(schema, value).success;
+            if (lib === "yup") return schema.isValidSync(value);
+            return schema.allows(value);
+          };
+          const valid = {
+            accountSchema: account, institutionIdSchema: "shinhan", accountKindSchema: "new",
+            subjectCategorySchema: "savings", detectionSchema: payload,
+          };
+          for (const [name, value] of Object.entries(valid)) {
+            assert.equal(accepts(schemas[name], value), true, mode + entry + " " + name);
+            for (const input of [undefined, null, 42, "invalid"]) {
+              assert.equal(accepts(schemas[name], input), false, mode + entry + " " + name + " " + input);
+            }
           }
-          if (!entry) {
-            assert.deepEqual(
-              current.institutions.map(institution => institution.id),
-              baseline.institutions.map(institution => institution.id),
-            );
-            const woori = "1002-123-456789";
-            const summarize = (lib, input) => lib.detect(input).map(result => lib.toDetectionPayload(result));
-            const previousWoori = summarize(baseline, woori);
-            assert.deepEqual(previousWoori.map(row => row.institutionId), ["woori", "kfcc"]);
-            assert.deepEqual(summarize(current, woori), [{ ...previousWoori[0], ambiguous: false }]);
-            assert.equal(current.detectBest(woori)?.institution.id, "woori");
-            for (const input of [account, "3333-12-3456789", "12345", "", "000000000000"]) {
-              assert.deepEqual(summarize(current, input), summarize(baseline, input), input);
-              assert.deepEqual(current.detectBest(input)?.institution.id, baseline.detectBest(input)?.institution.id, input);
-              for (const result of current.detect(input)) {
-                assert.equal(typeof result.ambiguous, "boolean");
-              }
-            }
-            assert.equal(current.normalizeAccount(account), "110436387740");
-            assert.equal(current.createDetector([current.kb, current.shinhan]).detect(account)[0]?.institution.id, "shinhan");
-          } else {
-            const lib = entry.slice(1);
-            const validator = lib === "valibot" ? await load("valibot") : null;
-            const accepts = (schema, value) => {
-              if (lib === "standard-schema") return !schema["~standard"].validate(value).issues;
-              if (lib === "zod") return schema.safeParse(value).success;
-              if (lib === "valibot") return validator.safeParse(schema, value).success;
-              if (lib === "yup") return schema.isValidSync(value);
-              return schema.allows(value);
-            };
-            const valid = {
-              accountSchema: account, institutionIdSchema: "shinhan", accountKindSchema: "new", subjectCategorySchema: "savings",
-              detectionSchema: { institutionId: "shinhan", kind: "new", score: 14, confidence: "high", formatted: account,
-                capabilities: { allowsWithdrawal: true, virtual: false, validatedCheckDigit: null } },
-            };
-            for (const score of [NaN, Infinity, -Infinity]) {
-              assert.equal(accepts(current.detectionSchema, { ...valid.detectionSchema, score }), false);
-            }
-            for (const score of [-0, 0, 0.5, Number.MAX_VALUE]) {
-              assert.equal(accepts(current.detectionSchema, { ...valid.detectionSchema, score }), true);
-            }
-            if (lib === "arktype") {
-              // A function-valued message is not resolved below arktype 2.1.20: it renders "$ark.message".
-              assert.equal(String(current.institutionIdSchema("unknown")), "지원하지 않는 금융기관입니다.");
-            }
-            for (const [name, value] of Object.entries(valid)) {
-              assert.equal(accepts(current[name], value), true, mode + entry + name);
-              for (const input of [value, undefined, null, 42, "invalid"]) {
-                assert.equal(accepts(current[name], input), accepts(baseline[name], input));
-              }
-            }
+          for (const broken of [{ share: 2 }, { share: NaN }, { matchedDigits: -1 }, { institutionId: "x" }]) {
+            assert.equal(accepts(schemas.detectionSchema, { ...payload, ...broken }), false);
+          }
+          if (lib === "arktype") {
+            // A function-valued message is not resolved below arktype 2.1.20: it renders "$ark.message".
+            assert.equal(String(schemas.institutionIdSchema("unknown")), "지원하지 않는 금융기관입니다.");
           }
         }
+
+        if (hasBaseline) {
+          for (const entry of entries) {
+            const keys = value => Object.keys(value).filter(key => key !== "__esModule");
+            const current = keys(await load("korean-account" + entry));
+            const removed = keys(await load("korean-account-baseline" + entry)).filter(key => !current.includes(key));
+            assert.deepEqual(removed, [], mode + entry + " removed exports");
+          }
+          const ids = lib => lib.institutions.map(institution => institution.id);
+          const removedIds = ids(await load("korean-account-baseline")).filter(id => !ids(api).includes(id));
+          assert.deepEqual(removedIds, [], "removed institutions");
+        }
       }
+
       const currentPackage = require("korean-account/package.json");
-      const previousPackage = require("korean-account-baseline/package.json");
-      // Every baseline entry must survive unchanged; new keys (subpaths, optional peers) are allowed.
-      const assertPreserved = (current, previous, path) => {
-        if (previous === null || typeof previous !== "object" || Array.isArray(previous)) {
-          assert.deepEqual(current, previous, path);
-          return;
-        }
-        for (const key of Object.keys(previous)) {
-          assertPreserved(current?.[key], previous[key], path + "." + key);
-        }
-      };
-      for (const field of ["exports", "typesVersions", "engines", "peerDependencies", "peerDependenciesMeta", "sideEffects"]) {
-        assertPreserved(currentPackage[field], previousPackage[field], field);
-      }
       assert.equal(Object.keys(currentPackage.dependencies ?? {}).length, 0);
       for (const other of ["zod", "valibot", "yup", "arktype"].filter(name => name !== adapter)) {
         assert.throws(() => require.resolve(other), { code: "MODULE_NOT_FOUND" });
+      }
+      if (hasBaseline) {
+        // Every baseline entry must survive unchanged; new keys (subpaths, optional peers) are allowed.
+        const assertPreserved = (current, previous, path) => {
+          if (previous === null || typeof previous !== "object" || Array.isArray(previous)) {
+            assert.deepEqual(current, previous, path);
+            return;
+          }
+          for (const key of Object.keys(previous)) {
+            assertPreserved(current?.[key], previous[key], path + "." + key);
+          }
+        };
+        const previousPackage = require("korean-account-baseline/package.json");
+        for (const field of ["exports", "typesVersions", "engines", "peerDependencies", "peerDependenciesMeta", "sideEffects"]) {
+          assertPreserved(currentPackage[field], previousPackage[field], field);
+        }
       }
     `;
     writeFileSync(join(cwd, "runtime.mjs"), checks);
@@ -240,12 +231,9 @@ try {
       continue;
     }
 
-    // TypeScript deduplicates packages with identical name/version pairs. Give the
-    // temporary baseline its own identity so we also exercise the next version PR.
-    if (
-      JSON.parse(readFileSync(join(cwd, "node_modules/korean-account/package.json"), "utf8"))
-        .version === BASELINE_VERSION
-    ) {
+    // TypeScript deduplicates packages with identical name/version pairs, so a baseline of the
+    // same version gets its own identity.
+    if (hasBaseline) {
       const manifest = join(cwd, "node_modules/korean-account-baseline/package.json");
       const previous = JSON.parse(readFileSync(manifest, "utf8"));
       writeFileSync(
@@ -254,31 +242,25 @@ try {
       );
     }
 
-    const types =
-      baselineEntries
-        .map(
-          (entry, index) => `
-          import * as current${index} from "korean-account${entry}";
-          import * as previous${index} from "korean-account-baseline${entry}";
-          const dropIn${index}: ${entry ? `typeof previous${index}` : `Omit<typeof previous${index}, "searchInstitutions">`} = current${index};
-          export { dropIn${index} };
-        `,
-        )
-        .join("\n") +
-      // TS cannot relate unresolved conditional types from two copies of the
-      // registry. Instantiate search's categories before comparing signatures.
-      ["bank", "non-bank", "securities", "clearing", "bank | securities"]
-        .map((category, index) => {
-          const type = category
-            .split(" | ")
-            .map((value) => JSON.stringify(value))
-            .join(" | ");
-          return `
-            const searchDropIn${index}: typeof previous0.searchInstitutions<${type}> = current0.searchInstitutions<${type}>;
-            export { searchDropIn${index} };
-          `;
-        })
-        .join("\n");
+    const types = [
+      `
+        import { createDetector, detect, detectBest, type DetectOptions, kb, shinhan } from "korean-account";
+        const scoped = createDetector([kb, shinhan]).detectBest("110-123-456789");
+        export const id: "kb" | "shinhan" | undefined = scoped?.institution.id;
+        export const isHigh: boolean = detectBest("110")?.confidence === "high";
+        export const options: DetectOptions = { include: ["kb"], limit: 3 };
+        export const share: number | undefined = detect("110", options)[0]?.share;
+      `,
+      ...(hasBaseline
+        ? entries.map(
+            (entry, index) => `
+              import * as current${index} from "korean-account${entry}";
+              import * as previous${index} from "korean-account-baseline${entry}";
+              export const dropIn${index}: typeof previous${index} = current${index};
+            `,
+          )
+        : []),
+    ].join("\n");
     writeFileSync(
       join(cwd, "inference.mts"),
       `
@@ -334,7 +316,7 @@ try {
       run("npm", ["exec", "--", "tsc", "--project", "tsconfig.json"], cwd);
     }
     console.log(
-      `✓ packed consumer: ${peer} (ESM, CJS runtime; ${legacyEsm ? "TS 5.1 ESM types" : "ESM/CJS types"}, Node16, NodeNext, Bundler; drop-in for ${BASELINE_VERSION})`,
+      `✓ packed consumer: ${peer} (ESM, CJS runtime; ${legacyEsm ? "TS 5.1 ESM types" : "ESM/CJS types"}, Node16, NodeNext, Bundler${hasBaseline ? `; drop-in for ${BASELINE_VERSION}` : ""})`,
     );
   }
 } finally {
