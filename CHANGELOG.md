@@ -25,6 +25,8 @@
   - 결과의 `capabilities`를 `services`와 `kind`로 펼쳤고, `toDetectionPayload`와 모든 어댑터의 `detectionSchema`도 같은 모양입니다.
   - `searchInstitutions`, `pickPattern`, `patternTemplate`, `defineSubject`, `defineBranchRule`, `extractSubject`, `extractIdentifier`, `prevalence`와 0.6에서 deprecated였던 함수를 뺐습니다.
 
+  **아주 긴 입력에서 계좌번호 스키마가 오래 멈추던 문제를 고쳤습니다.** zod와 valibot의 `accountSchema`는 숫자가 아닌 긴 문자열을 받으면 길이의 제곱만큼 시간을 썼습니다(4만 자에 약 1초). 서버에서 요청 본문을 검사한다면 꼭 올려 주세요.
+
   `detect`는 세 배쯤 빨라졌고 전체 기관의 번들 크기도 줄었습니다.
 
 ## 0.6.0
@@ -33,7 +35,7 @@
 
 - 81eec3b: 금융결제원 2026.12.07 계좌번호 체계를 반영합니다. 새마을금고 신계좌는 첫 숫자가 9일 때만 인정하고 미등록 기관으로 향하는 분기는 원래 기관의 근거와 점수에서 제외합니다. 상호저축은행 5곳의 부가서비스 예외와 현대차증권 10자리 형식을 반영합니다.
 
-  후보 순위와 모호성, 과목, 출금이체 안내가 달라질 수 있습니다. 업그레이드 전에 [0.6.0 마이그레이션 안내](https://github.com/dydals3440/korean-account/blob/main/docs/migration.md#05x--060)를 확인하세요.
+  후보 순위와 모호성, 과목, 출금이체 안내가 달라질 수 있습니다. 업그레이드 전에 [0.6.0 마이그레이션 안내](https://github.com/dydals3440/korean-account/blob/v0.6.0/docs/migration.md#05x--060)를 확인하세요.
 
 ## 0.5.3
 
@@ -74,7 +76,7 @@
   - yup `institutionIdSchema`와 리터럴 스키마가 숫자·`null`에도 라이브러리 메시지를 냅니다.
   - 크기 예산: yup·arktype 1.75 kB, standard-schema 2 kB(실측 1.67·1.69·1.91 kB). 키 정리 함수가 늘어난 몫입니다.
 
-- a040c5d: 평가 기준을 근거 중심으로 바로잡았습니다. 점수·신뢰도·후보 목록이 달라질 수 있으니 [마이그레이션 가이드](https://github.com/dydals3440/korean-account/blob/main/docs/migration.md#04x--050)를 확인하세요.
+- a040c5d: 평가 기준을 근거 중심으로 바로잡았습니다. 점수·신뢰도·후보 목록이 달라질 수 있으니 [마이그레이션 가이드](https://github.com/dydals3440/korean-account/blob/v0.6.0/docs/migration.md#04x--050)를 확인하세요.
 
   - 식별자·과목 코드·조건 분기 중 어떤 근거도 없는 후보는 항상 `low`입니다. 무작위 12자리가 수협 `medium`으로 나오던 오탐을 고쳤습니다.
   - 같은 자리를 식별자와 과목으로 함께 선언한 패턴은 큰 점수 하나만 더합니다(예: 신한 `110-436-387740` 14점 → 9점, 여전히 `high`).

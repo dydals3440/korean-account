@@ -1,6 +1,6 @@
 # 1.0으로 옮기기
 
-0.6에서 1.0으로 올릴 때 바꿀 것을 정리했습니다. 0.5 이하의 변경은 [CHANGELOG](../CHANGELOG.md)에 있습니다.
+0.6에서 1.0으로 올릴 때 바꿀 것을 정리했습니다. 0.5 이하에서 올린다면 [0.6.0의 안내](https://github.com/dydals3440/korean-account/blob/v0.6.0/docs/migration.md)를 먼저 보세요.
 
 타입 오류를 따라가면 대부분 고칠 수 있습니다. 타입으로 드러나지 않는 변화는 [결과가 달라지는 번호](#결과가-달라지는-번호)를 확인하세요.
 
@@ -55,7 +55,10 @@
   }
 ```
 
-`services`는 필수입니다. 과목마다 종류나 서비스가 다르면 형식을 나눠 적습니다. 자세한 방법은 [기관 추가하고 바꾸기](./customization.md)에 있습니다.
+- `services`는 필수입니다. 과목마다 종류나 서비스가 다르면 형식을 나눠 적습니다.
+- `identifiers`는 맞으면 점수를 더하는 값이었지만, `oneOf`는 **맞지 않으면 후보에서 뺍니다**. 앞자리가 다른 번호도 받으려면 조건 없는 형식을 하나 더 적으세요.
+
+자세한 방법은 [기관 추가하고 바꾸기](./customization.md)에 있습니다.
 
 ## 없어진 것과 대신 쓸 것
 
@@ -93,14 +96,15 @@
 
 ### 기관과 타입
 
-| 0.6                                                                | 1.0                                                     |
-| ------------------------------------------------------------------ | ------------------------------------------------------- |
-| `institution.commonCode ?? institution.code`                       | `institution.code`                                      |
-| `institution.priority`                                             | `institution.userBaseMillions`                          |
-| `institution.successorOf`, `notes`, 패턴의 `note`, `effectiveFrom` | 없음. 원문 비고는 [지원 기관](./institutions.md)에 있음 |
-| `InstitutionIdByCategory<"bank">`                                  | `(typeof banks)[number]["id"]`                          |
-| `ResolvedSubject`                                                  | `Subject`                                               |
-| `DetectionCapabilities`                                            | `CmsServices`                                           |
+| 0.6                                                                | 1.0                                                        |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `institution.commonCode ?? institution.code`                       | `institution.code`                                         |
+| `institution.priority`                                             | `institution.userBaseMillions`                             |
+| `institution.successorOf`, `notes`, 패턴의 `note`, `effectiveFrom` | 없음. 원문 비고는 [지원 기관](./institutions.md)에 있음    |
+| `InstitutionIdByCategory<"bank">`                                  | `(typeof banks)[number]["id"]`                             |
+| `ResolvedSubject`                                                  | `Subject`                                                  |
+| `Subject`(과목 정의)                                               | `SubjectGroup`. 1.0의 `Subject`는 결과에 담기는 과목입니다 |
+| `DetectionCapabilities`                                            | `CmsServices`                                              |
 
 ## 결과가 달라지는 번호
 
@@ -135,12 +139,25 @@ getInstitution("005")?.id; // => "hana"
 | 증권사                            | 과목 분류가 보통·저축예금이 아니라 원문대로 기타(`other`)로 나옵니다                                              |
 | 농협중앙회(`nh-coop`)             | 이름이 "지역농축협"으로 바뀌었습니다. 원래 이름은 `aliases`에 있습니다                                            |
 
+### 계좌 종류(`kind`)
+
+`kinds` 옵션이나 `kind` 값으로 나누는 화면이 있다면 확인하세요. 위 표에 적은 것 말고 이런 변화가 있습니다.
+
+| 형식                                                   | 0.6             | 1.0             |
+| ------------------------------------------------------ | --------------- | --------------- |
+| SC제일은행 11자리, 산림조합 12자리                     | `old`           | `new`           |
+| 하나은행 11·12자리(옛 외환은행)                        | `old`, `new`    | `merged-legacy` |
+| 우리은행 14자리 연계계좌, 새마을금고 `037`, 신협 `910` | `new`           | `virtual`       |
+| K뱅크 14자리 여신가상계좌                              | `incoming-only` | `virtual`       |
+| 하나증권 10자리                                        | `merged-legacy` | `new`           |
+| 미래에셋증권 11자리                                    | `merged-legacy` | `old`           |
+
 ### `formatted`의 하이픈 위치
 
-하나은행 14자리는 `123-91012345-6-05`에서 `123-910123-45605`로 바뀝니다. 아래 기관은 원문의 상자 묶음에 맞춰 바뀌었고, 나머지는 그대로입니다.
+하나은행 14자리는 `123-91012345-6-05`에서 `123-910123-45605`로 바뀝니다. 아래 기관은 원문의 상자 묶음에 맞춰 바뀌었습니다. 나머지는 그대로지만, 같은 자리수의 형식이 여럿인 기관은 고르는 형식이 달라져 묶음이 바뀌기도 합니다.
 
 - SC제일은행 11자리, 부산은행 13자리, 광주은행 13자리, 제주은행, 전북은행, 경남은행 12자리, 신한은행 13자리 가상계좌(과목 `82`)
-- 국민은행 11자리 평생계좌, 새마을금고 13자리 신계좌, 산림조합 12자리, 우체국 14자리
+- 우리은행 14자리 연계계좌, 국민은행 11자리 평생계좌, 새마을금고 13자리 신계좌, 산림조합 12자리, 우체국 14자리
 - 유안타증권 12자리, KB증권 9·11자리, 미래에셋증권 10자리, 아이엠증권 10자리, 키움증권 8자리, 한화투자증권 11·14자리
 
 ### 순위와 신뢰도

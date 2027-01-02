@@ -18,7 +18,14 @@ import type { DetectionPayload, DetectionResult, Institution } from "../types";
  */
 export function toDetectionPayload<TInstitution extends Institution>({
   institution,
+  subject,
+  services,
   ...detection
 }: DetectionResult<TInstitution>): DetectionPayload<TInstitution["id"]> {
-  return { institutionId: institution.id, ...detection };
+  return {
+    institutionId: institution.id,
+    ...detection,
+    ...(subject && { subject: { ...subject } }),
+    services: { ...services },
+  };
 }

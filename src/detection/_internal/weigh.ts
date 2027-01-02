@@ -21,9 +21,18 @@ const REGULAR_KINDS: readonly AccountKind[] = ["new", "old"];
 /** An account with a subject code missing from the KFTC table is possible but rare. */
 const UNLISTED_SUBJECT_FACTOR = 0.01;
 
-/** How common accounts of one format are, before looking at the number. */
+/**
+ * How common accounts of one format are, before looking at the number.
+ *
+ * @throws {TypeError} When `userBaseMillions` is not a finite number of at least 0.
+ */
 export function weighFormat(institution: Institution, kind: AccountKind): number {
   const users = institution.userBaseMillions ?? DEFAULT_USER_BASE_MILLIONS;
+  if (!Number.isFinite(users) || users < 0) {
+    throw new TypeError(
+      `korean-account: userBaseMillions of ${institution.id} must be a finite number >= 0 (received ${users})`,
+    );
+  }
   const kindFactor = REGULAR_KINDS.includes(kind) ? 1 : SPECIAL_KIND_FACTOR;
   return users * CATEGORY_FACTOR[institution.category] * kindFactor;
 }

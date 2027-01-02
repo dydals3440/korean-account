@@ -18,9 +18,12 @@ export const ACCOUNT_MAX_INPUT_LENGTH = 40;
 export const ACCOUNT_MIN_DIGITS = 6;
 /** Maximum digit count of an account-number input. */
 export const ACCOUNT_MAX_DIGITS = 20;
-/** Matches input with at least `ACCOUNT_MIN_DIGITS` digits. */
+/**
+ * Matches input with at least `ACCOUNT_MIN_DIGITS` digits. Without the anchor, a long input that
+ * fails would be retried from every character.
+ */
 export const ACCOUNT_MIN_DIGITS_REGEX = new RegExp(
-  String.raw`(?:${NON_DIGIT}*${DIGIT}){${ACCOUNT_MIN_DIGITS}}`,
+  String.raw`^(?:${NON_DIGIT}*${DIGIT}){${ACCOUNT_MIN_DIGITS}}`,
 );
 /** Matches input with at most `ACCOUNT_MAX_DIGITS` digits. */
 export const ACCOUNT_MAX_DIGITS_REGEX = new RegExp(

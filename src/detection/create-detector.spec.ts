@@ -58,6 +58,26 @@ describe("createDetector: 형식에 맞는 기관 찾기", () => {
     expect(results.map((result) => result?.matchedDigits ?? null)).toEqual([2, 2, null]);
   });
 
+  test("조건이나 과목이 겹쳐도 같은 자리는 한 번만 센다", () => {
+    // Given
+    const detector = createDetector([
+      makeBank("bank", {
+        template: "SSX-XXXXXX",
+        conditions: [
+          { start: 0, oneOf: ["1"] },
+          { start: 0, oneOf: ["123", "129"] },
+        ],
+        subjects: [{ category: "ordinary", codes: ["12"] }],
+      }),
+    ]);
+
+    // When
+    const result = detector.detectBest("123456789");
+
+    // Then
+    expect(result?.matchedDigits).toBe(3);
+  });
+
   test("noneOf 는 적힌 숫자를 후보에서 빼기만 하고 일치한 자리로 세지 않는다", () => {
     // Given
     const detector = createDetector([
@@ -371,6 +391,33 @@ describe("createDetector: 기관 목록", () => {
 
     // Then
     expect(results).toEqual([[], null]);
+  });
+});
+
+describe("createDetector: 잘못된 이용자 수", () => {
+  test.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "userBaseMillions 가 %s 이면 TypeError 를 던진다",
+    (userBaseMillions) => {
+      // When
+      const create = (): unknown => createDetector([{ ...makeBank("bank"), userBaseMillions }]);
+
+      // Then
+      expect(create).toThrow(TypeError);
+      expect(create).toThrow(
+        `korean-account: userBaseMillions of bank must be a finite number >= 0 (received ${userBaseMillions})`,
+      );
+    },
+  );
+
+  test("이용자 수가 0이면 비중도 0이다", () => {
+    // Given
+    const detector = createDetector([{ ...makeBank("bank"), userBaseMillions: 0 }]);
+
+    // When
+    const result = detector.detectBest("123456789");
+
+    // Then
+    expect(result?.share).toBe(0);
   });
 });
 

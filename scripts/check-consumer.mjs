@@ -1,5 +1,5 @@
 // Test the shipped artifact in a fresh project with each supported peer.
-// Once BASELINE_VERSION is on npm, it also checks that the artifact is a drop-in replacement.
+// Once BASELINE_VERSION is on npm, it also checks that the artifact keeps what that one exports.
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -231,36 +231,41 @@ try {
       continue;
     }
 
-    // TypeScript deduplicates packages with identical name/version pairs, so a baseline of the
-    // same version gets its own identity.
-    if (hasBaseline) {
-      const manifest = join(cwd, "node_modules/korean-account-baseline/package.json");
-      const previous = JSON.parse(readFileSync(manifest, "utf8"));
-      writeFileSync(
-        manifest,
-        JSON.stringify({ ...previous, version: `${BASELINE_VERSION}-baseline` }),
-      );
-    }
+    // Code written for 1.0.0. Every 1.x release must keep compiling it.
+    const types = `
+      import {
+        type AccountKind, cmsServices, type Confidence, createDetector, defineInstitution, detect,
+        detectBest, type DetectOptions, getInstitution, institutions, kb, shinhan, type Subject,
+        toDetectionPayload,
+      } from "korean-account";
 
-    const types = [
-      `
-        import { createDetector, detect, detectBest, type DetectOptions, kb, shinhan } from "korean-account";
-        const scoped = createDetector([kb, shinhan]).detectBest("110-123-456789");
-        export const id: "kb" | "shinhan" | undefined = scoped?.institution.id;
-        export const isHigh: boolean = detectBest("110")?.confidence === "high";
-        export const options: DetectOptions = { include: ["kb"], limit: 3 };
-        export const share: number | undefined = detect("110", options)[0]?.share;
-      `,
-      ...(hasBaseline
-        ? entries.map(
-            (entry, index) => `
-              import * as current${index} from "korean-account${entry}";
-              import * as previous${index} from "korean-account-baseline${entry}";
-              export const dropIn${index}: typeof previous${index} = current${index};
-            `,
-          )
-        : []),
-    ].join("\n");
+      const myBank = defineInstitution({
+        id: "my-bank", code: "999", nameKo: "내 은행", category: "bank", aliases: [],
+        patterns: [{
+          template: "SSS-XXX-XXXXXX", kind: "new", services: cmsServices("directDebit"),
+          conditions: [{ start: 3, noneOf: ["000"] }],
+          subjects: [{ category: "ordinary", codes: ["990~999"], label: "보통예금" }],
+        }],
+      });
+      const scoped = createDetector([kb, shinhan, myBank]).detectBest("110-123-456789");
+      export const id: "kb" | "shinhan" | "my-bank" | undefined = scoped?.institution.id;
+
+      const options: DetectOptions = { include: ["kb"], kinds: ["new"], limit: 3, partial: true };
+      export const summaries = [...detect("110", options), ...createDetector([...institutions, myBank]).detect("110")].map(
+        ({ institution, kind, subject, services, formatted, matchedDigits, share, confidence }): {
+          nameKo: string; kind: AccountKind; subject: Subject | undefined; canDebit: boolean;
+          formatted: string; matchedDigits: number; share: number; confidence: Confidence;
+        } => ({
+          nameKo: institution.nameKo, kind, subject, canDebit: services.directDebit, formatted,
+          matchedDigits, share, confidence,
+        }),
+      );
+
+      const best = detectBest("110");
+      export const payloadId: string | null = best && toDetectionPayload(best).institutionId;
+      export const shinhanCode: "088" = getInstitution("shinhan").code;
+      export const unknown: string | undefined = getInstitution("anything")?.nameKo;
+    `;
     writeFileSync(
       join(cwd, "inference.mts"),
       `
@@ -316,7 +321,7 @@ try {
       run("npm", ["exec", "--", "tsc", "--project", "tsconfig.json"], cwd);
     }
     console.log(
-      `✓ packed consumer: ${peer} (ESM, CJS runtime; ${legacyEsm ? "TS 5.1 ESM types" : "ESM/CJS types"}, Node16, NodeNext, Bundler${hasBaseline ? `; drop-in for ${BASELINE_VERSION}` : ""})`,
+      `✓ packed consumer: ${peer} (ESM, CJS runtime; ${legacyEsm ? "TS 5.1 ESM types" : "ESM/CJS types"}, Node16, NodeNext, Bundler${hasBaseline ? `; keeps ${BASELINE_VERSION}` : ""})`,
     );
   }
 } finally {

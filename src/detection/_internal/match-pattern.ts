@@ -4,7 +4,7 @@ import type { CodeSpan, CompiledPattern } from "./compile-pattern";
 /** How a number fits one format. */
 export interface PatternMatch {
   readonly subject: Subject | null;
-  /** Digits that agree with the codes of the format. */
+  /** Digits that agree with the codes of the format; 0 when the subject code is not listed. */
   readonly matchedDigits: number;
   /** The format lists subject codes, and the number holds a different one. */
   readonly hasUnlistedSubject: boolean;
@@ -18,7 +18,7 @@ export interface PatternMatch {
  */
 export function matchPattern(digits: string, pattern: CompiledPattern): PatternMatch | null {
   const typedAt = ({ start, length }: CodeSpan): string => digits.slice(start, start + length);
-  const { required, excluded, subjectSpan, subjectByCode } = pattern;
+  const { required, excluded, subjectSpan, subjectByCode, fixedPositions } = pattern;
 
   const isRuledOut =
     required.some((span) => !span.prefixes.has(typedAt(span))) ||
@@ -27,18 +27,13 @@ export function matchPattern(digits: string, pattern: CompiledPattern): PatternM
     return null;
   }
 
-  const fixedDigits = required.reduce((sum, span) => sum + typedAt(span).length, 0);
-  if (subjectSpan === null) {
-    return { subject: null, matchedDigits: fixedDigits, hasUnlistedSubject: false };
-  }
-
-  const typedCode = typedAt(subjectSpan);
-  if (!subjectSpan.prefixes.has(typedCode)) {
+  const typedCode = subjectSpan === null ? "" : typedAt(subjectSpan);
+  if (subjectSpan !== null && !subjectSpan.prefixes.has(typedCode)) {
     return { subject: null, matchedDigits: 0, hasUnlistedSubject: true };
   }
   return {
     subject: subjectByCode.get(typedCode) ?? null,
-    matchedDigits: fixedDigits + typedCode.length,
+    matchedDigits: fixedPositions.filter((position) => position < digits.length).length,
     hasUnlistedSubject: false,
   };
 }
