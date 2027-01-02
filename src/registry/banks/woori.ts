@@ -1,5 +1,5 @@
 import { defineInstitution } from "../../define";
-import { EVERY_SERVICE, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
+import { DEPOSIT_ONLY_SERVICES, EVERY_SERVICE, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
 /** KFTC table p.5; the merged formats come from Commercial, Hanil and Peace Bank, in that order. */
 export const woori = defineInstitution({
@@ -72,8 +72,13 @@ export const woori = defineInstitution({
         { category: "household-current", codes: ["05"] },
         { category: "current", codes: ["04"] },
         { category: "corporate-free", codes: ["25"] },
-        { category: "linked", codes: ["09"] },
       ],
+    },
+    {
+      template: "XXX-SS-XXXXXX-X",
+      kind: "merged-legacy",
+      services: DEPOSIT_ONLY_SERVICES,
+      subjects: [{ category: "linked", codes: ["09"] }],
     },
   ],
 });

@@ -149,6 +149,50 @@ const NAMED_IN_HISTORY: Readonly<Record<string, Partial<PrintedSubject>>> = {
   "im-bank 999": { label: "모임통장용 가상계좌" },
 };
 
+/** Rows that a later row of the same length replaced; their codes say nothing about new numbers. */
+const REPLACED_ROWS: readonly string[] = [
+  // p.18: from 2012-07-26 the whole number is a serial number.
+  "일련번호(7)-검증번호(1)-과목코드(2) / 2012.7.25까지사용",
+  // p.15: since 2017-01-01 only 12 digits without a subject code can be registered.
+  "점번호(3)-과목코드(2)-일련번호(7)",
+];
+
+/** Remarks that change nothing here: the columns already say it, or digits cannot show it. */
+const REMARKS_WITHOUT_RULE: readonly string[] = [
+  "가상계좌",
+  "개인/법인 실계좌 (포맷 : 3-3-6)",
+  "고객지정계좌, 평생계좌 - 자유입출금식 온라인예금가능",
+  "고객지정계좌/핸드폰(입금만 가능)",
+  "고객지정계좌/핸드폰(입금만 능)",
+  "기업금융",
+  "실시간부가서비스 계좌조회만가능",
+  "여신가상계좌 (원리금납부입금전용)",
+  "연계예금(90) 국민은행과 CMS 제공계약을 체결한 업체가 발행만 계좌에 대해서만 이용할 수 있음",
+  "입금만 가능과목: 저축, 적금, 가상계좌",
+  "입금만 처리하는 수납전용 가상계좌로 비실명으로 계좌개설 가능",
+  "증권가상계좌 대한투자증권 CMA계좌만 가능 평생계좌 자동이체 등록불가",
+  "평생계좌 (자동이체 신규등록 중단 2012.11.12. 기존계좌는 유지)",
+  "휴대폰번호 연결서비스",
+  "舊아이엠투자증권",
+  "2009. 6. 29 출금, 입금이체 업무실시",
+  "2009.8.4실시 '11.11.18 계정과목미체크로변경",
+  "2009.9.24실시 2012.7.25까지",
+  "2010.5.22부터 5~7자리 계좌삭제 14자리 추가 2016.12.31. 이전 계좌등록에 한함",
+  "2016.12.31. 이전 계좌등록",
+  "2016.12.31. 이전 계좌등록에 한함",
+  "2017.03.20.실시 (구분삭제)",
+  "2017.1.1. 이후는 12자리만 등록가능",
+  "* 2010.5.22 이전 개설 계좌 단, 46계좌 중 장기주택마련저축,연금,개인연금계좌는 출금이체 서비스 제외됨",
+  "* 2010.5.22 이후 개설 계좌",
+  "※ 수협은행 및 수협중앙회 공동코드 분리 시행에 따라 기관 혼선방지를 위해 과목코드 및 CHECK DIGIT를 검증하지 않음.",
+];
+
+/** A remark that only dates the format, such as `"2012.7.9추가"` or `"신설 '12.1.25"`. */
+const DATE_REMARK = /^(?:신설 )?['\d]\d+\. ?\d+\. ?\d+\.? ?(?:부터 )?(?:실시|적용|추가)?$/;
+
+/** Remarks that the rules below read, besides the words in FIXED_DIGITS. */
+const READ_REMARK = /^입금만 ?가능|^부가서비스 불가능|과목코드 삭제|신규신청불가$/;
+
 /** Words anywhere in a row that fix digits. */
 const FIXED_DIGITS: readonly (readonly [words: string, condition: DigitCondition])[] = [
   ["0-고객지정번호", { start: 0, oneOf: ["0"] }],
@@ -166,6 +210,8 @@ const FIXED_DIGITS: readonly (readonly [words: string, condition: DigitCondition
   ["* 0이외의 숫자로 시작하는 계좌번호", { start: 0, noneOf: ["0"] }],
   ["01~99", { start: 8, noneOf: ["00"] }],
   ["(00사용불가)", { start: 8, noneOf: ["00"] }],
+  // Korean mobile numbers begin with 01.
+  ["휴대폰번호(3-4-4)", { start: 2, oneOf: ["01"] }],
 ];
 
 /** A merged cell that gives a row to one institution or another by digits of the number. */
@@ -188,12 +234,16 @@ const TEMPLATE_INSTEAD_OF_PRINT: Readonly<Record<string, string>> = {
   "toss SSS-XXXXXXXX-X": "SSSX-XXXX-XXXX",
   "toss XX-XXXXXXXXXX": "XXXX-XXXX-XXXX",
   // p.15 draws 13 boxes for 일련번호(14), p.16 one box for 일련번호(2).
-  "mirae-asset XXXXXXXXXXXXX 일련번호(14)": "XXXXXXXXXXXXXX",
+  "mirae-asset XXXXXXXXXXXXX 일련번호(14) / (계좌내과목코드없음)": "XXXXXXXXXXXXXX",
   "kyobo-sec XXXX-XXXX-X-X 일련번호(4)-일련번호(4)-검증번호-일련번호(2)": "XXXX-XXXX-X-XX",
 };
 
 /** Reads a printed row as the registry patterns it stands for, one per subject code. */
 export function readRow(row: KftcRow): readonly PrintedFormat[] {
+  assertRemarksAreKnown(row);
+  if (REPLACED_ROWS.includes(row.fields ?? "")) {
+    return [];
+  }
   return readCases(row).flatMap(({ institutionId, conditions, unavailable }) => {
     const subjects = readSubjects(row, institutionId);
     const template = readTemplate(row, institutionId, subjects[0]?.code.length ?? 0);
@@ -213,6 +263,21 @@ export function readRow(row: KftcRow): readonly PrintedFormat[] {
       },
     }));
   });
+}
+
+/** @throws When a remark has neither a rule nor an entry in REMARKS_WITHOUT_RULE. */
+function assertRemarksAreKnown({ remark = "", footnote = "" }: KftcRow): void {
+  const unknown = [remark, footnote].find(
+    (text) =>
+      text !== "" &&
+      !REMARKS_WITHOUT_RULE.includes(text) &&
+      !DATE_REMARK.test(text) &&
+      !READ_REMARK.test(text) &&
+      !FIXED_DIGITS.some(([words]) => text.includes(words)),
+  );
+  if (unknown !== undefined) {
+    throw new Error(`이 비고를 읽는 법을 정해야 합니다: ${unknown}`);
+  }
 }
 
 function readCases(row: KftcRow): readonly RowCase[] {
@@ -328,7 +393,7 @@ function categoryOfProduct(name: string): SubjectCategory {
   return name.includes("신탁") ? "trust" : "installment";
 }
 
-/** Codes that only take deposits although the 출금이체 column is ○. */
+/** Codes that cannot be debited although the 출금이체 column is ○. */
 function readDepositOnlyCodes(row: KftcRow): readonly string[] {
   if (row.remark === "입금만 가능과목 (적금, 신탁)") {
     const groups = WORDED_CELLS[row.codes.기타 ?? ""] ?? NO_CODES;
@@ -336,10 +401,13 @@ function readDepositOnlyCodes(row: KftcRow): readonly string[] {
   }
   const [, listed = ""] = /^입금만가능과목: 적금 등 \((.*)\)$/.exec(row.remark ?? "") ?? [];
   const [, last = ""] = /,(\d+)\(입금만가능\)$/.exec(row.codes.기타 ?? "") ?? [];
+  // 신규신청 is the CMS word for registering a debit.
+  const [, closed = ""] = /^(\d+)는 신규신청불가$/.exec(row.remark ?? "") ?? [];
   return [
     ...readDepositOnlyProducts(row).map(({ code }) => code),
     ...listed.split(","),
     last,
+    closed,
   ].filter(Boolean);
 }
 

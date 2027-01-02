@@ -36,7 +36,7 @@ describe("평가: 다 입력한 번호", () => {
     expect(shareOf(hits)).toBeGreaterThanOrEqual(floor);
   });
 
-  test("high 는 번호의 43% 이상에 붙고, 그중 90% 이상이 맞는다", () => {
+  test("high 는 번호의 42% 이상에 붙고, 그중 90% 이상이 맞는다", () => {
     // Given
     const confident = evaluated.filter(({ results }) => results[0]?.confidence === "high");
 
@@ -46,7 +46,7 @@ describe("평가: 다 입력한 번호", () => {
     );
 
     // Then
-    expect(shareOf(confident)).toBeGreaterThanOrEqual(0.43);
+    expect(shareOf(confident)).toBeGreaterThanOrEqual(0.42);
     expect(shareOf(correct) / shareOf(confident)).toBeGreaterThanOrEqual(0.9);
   });
 

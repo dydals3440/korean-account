@@ -29,7 +29,7 @@ function suggestBanks(input: string) {
 
 suggestBanks("3333-12-3456789"); // => { selected: "kakao", options: ["카카오뱅크"] }
 suggestBanks("110-123-456789"); // => { selected: null, options: ["신한은행", "우체국"] }
-suggestBanks("512-345-678901"); // => { selected: null, options: ["NH농협은행", "미래에셋증권"] }
+suggestBanks("9002-1234-5678-1"); // => { selected: null, options: ["새마을금고중앙회", "우리은행"] }
 ```
 
 추천에 없는 은행도 고를 수 있게 전체 목록을 항상 열어 두세요. 표에 없는 상품의 계좌도 있습니다.

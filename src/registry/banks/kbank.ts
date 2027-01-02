@@ -18,7 +18,13 @@ export const kbank = defineInstitution({
       services: cmsServices("virtualAccount"),
       conditions: [{ start: 0, oneOf: ["9"] }],
     },
-    { template: "XX-XXX-XXXX-XXXX", kind: "incoming-only", services: VIRTUAL_DEPOSIT_SERVICES },
+    // Digits 3–13 are the customer's mobile number, which begins with 01.
+    {
+      template: "XX-XXX-XXXX-XXXX",
+      kind: "lifetime",
+      services: VIRTUAL_DEPOSIT_SERVICES,
+      conditions: [{ start: 2, oneOf: ["01"] }],
+    },
     {
       template: "XXX-XXXX-XXX-XXXX",
       kind: "virtual",
