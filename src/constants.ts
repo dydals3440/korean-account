@@ -1,7 +1,4 @@
-/**
- * Every account kind, for runtime checks and iteration; `AccountKind` is derived from it.
- * When score and `prevalence` tie, `detect` ranks kinds in this order.
- */
+/** Every account kind; `AccountKind` is derived from it. */
 export const ACCOUNT_KINDS = [
   "new",
   "old",
@@ -12,9 +9,8 @@ export const ACCOUNT_KINDS = [
 ] as const;
 
 /**
- * Every ledger subject (계정과목) category, for runtime checks and iteration; `SubjectCategory`
- * is derived from it. The KFTC table columns come in their printed order, with the deposit-only
- * `installment`, `trust` and `isa` placed before `other`.
+ * Every ledger subject (계정과목) category; `SubjectCategory` is derived from it. The columns of
+ * the KFTC table come in printed order, with `installment`, `trust` and `isa` before `other`.
  */
 export const SUBJECT_CATEGORIES = [
   "ordinary",
@@ -32,11 +28,8 @@ export const SUBJECT_CATEGORIES = [
   "other",
 ] as const;
 
-/**
- * Every institution category, for runtime checks and iteration; `InstitutionCategory` is
- * derived from it.
- */
+/** Every institution category; `InstitutionCategory` is derived from it. */
 export const INSTITUTION_CATEGORIES = ["bank", "non-bank", "securities", "clearing"] as const;
 
-/** Every confidence band, highest first; `Confidence` is derived from it. */
+/** Every confidence level, highest first; `Confidence` is derived from it. */
 export const CONFIDENCE_LEVELS = ["high", "medium", "low"] as const;

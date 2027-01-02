@@ -1,6 +1,7 @@
-import { defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { DEPOSIT_ONLY_SERVICES, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.1. */
 export const kdb = defineInstitution({
   id: "kdb",
   code: "002",
@@ -11,49 +12,40 @@ export const kdb = defineInstitution({
   userBaseMillions: 0.5,
   patterns: [
     {
-      template: patternTemplate("XXX-XX-XXXXX-X"),
+      template: "XXX-SS-XXXXX-X",
       kind: "old",
       services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 3, length: 2 },
       subjects: [
-        defineSubject({ code: "13", category: "ordinary" }),
-        defineSubject({ code: "20", category: "savings" }),
-        defineSubject({ code: "19", category: "free-savings" }),
-        defineSubject({ code: "11", category: "current" }),
-        defineSubject({ code: "22", category: "corporate-free" }),
+        { category: "ordinary", codes: ["13"] },
+        { category: "savings", codes: ["20"] },
+        { category: "free-savings", codes: ["19"] },
+        { category: "current", codes: ["11"] },
+        { category: "corporate-free", codes: ["22"] },
       ],
     },
     {
-      template: patternTemplate("XXX-XXXXXXX-X-XXX"),
+      template: "SSS-XXXXXXX-X-XXX",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      identifierPosition: { start: 0, length: 3 },
-      identifiers: ["013", "020", "019", "011", "022"],
-      subjectPosition: { start: 0, length: 3 },
       subjects: [
-        defineSubject({ code: "013", category: "ordinary" }),
-        defineSubject({ code: "020", category: "savings" }),
-        defineSubject({ code: "019", category: "free-savings" }),
-        defineSubject({ code: "011", category: "current" }),
-        defineSubject({ code: "022", category: "corporate-free" }),
+        { category: "ordinary", codes: ["013"] },
+        { category: "savings", codes: ["020"] },
+        { category: "free-savings", codes: ["019"] },
+        { category: "current", codes: ["011"] },
+        { category: "corporate-free", codes: ["022"] },
       ],
     },
     {
-      template: patternTemplate("XXX-XXXXXXXX-XXX"),
+      template: "SSS-XXXXXXXX-XXX",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      identifierPosition: { start: 0, length: 3 },
-      identifiers: ["010", "036"],
-      subjectPosition: { start: 0, length: 3 },
-      subjects: [
-        defineSubject({ code: "010", category: "savings" }),
-        defineSubject({
-          code: "036",
-          category: "installment",
-          label: "정기적금",
-          allowsWithdrawal: false,
-        }),
-      ],
+      subjects: [{ category: "savings", codes: ["010"] }],
+    },
+    {
+      template: "SSS-XXXXXXXX-XXX",
+      kind: "incoming-only",
+      services: DEPOSIT_ONLY_SERVICES,
+      subjects: [{ category: "installment", codes: ["036"], label: "정기적금" }],
     },
   ],
 });

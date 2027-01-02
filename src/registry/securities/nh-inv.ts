@@ -1,6 +1,7 @@
-import { defineInstitution, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.16. */
 export const nhInv = defineInstitution({
   id: "nh-inv",
   code: "247",
@@ -8,15 +9,7 @@ export const nhInv = defineInstitution({
   nameKo: "NH투자증권",
   nameEn: "NH Investment & Securities",
   category: "securities",
-  aliases: ["NH투자", "NH투자증권", "우리투자증권"],
+  aliases: ["NH투자", "NH투자증권", "NH농협증권"],
   userBaseMillions: 10.5,
-  successorOf: ["wooriinvest-legacy", "nh-nonghyup-sec"],
-  patterns: [
-    {
-      template: patternTemplate("XXXXXXXXXXX"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-      effectiveFrom: "2009-08-04",
-    },
-  ],
+  patterns: [{ template: "XXXXXXXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES }],
 });

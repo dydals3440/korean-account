@@ -1,6 +1,7 @@
-import { cmsServices, defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES, VIRTUAL_COLLECTION_SERVICES } from "../service-presets";
 
+/** KFTC table p.5. */
 export const sc = defineInstitution({
   id: "sc",
   code: "023",
@@ -11,47 +12,26 @@ export const sc = defineInstitution({
   userBaseMillions: 2,
   patterns: [
     {
-      template: patternTemplate("XXX-XX-XXXXX-X"),
-      kind: "old",
+      template: "XXX-SS-XXXXXX",
+      kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 3, length: 2 },
       subjects: [
-        defineSubject({ code: "10", category: "ordinary" }),
-        defineSubject({ code: "20", category: "savings" }),
-        defineSubject({ code: "30", category: "household-current" }),
+        { category: "ordinary", codes: ["10"] },
+        { category: "savings", codes: ["20"] },
+        { category: "household-current", codes: ["30"] },
       ],
     },
     {
-      template: patternTemplate("XXX-XX-XXXXX-X"),
+      template: "XXX-SS-XXXXXX",
       kind: "virtual",
-      services: cmsServices("virtualAccount", "directCredit", "additionalServices"),
-      subjectPosition: { start: 3, length: 2 },
-      subjects: [
-        defineSubject({
-          code: "15",
-          category: "ordinary",
-          virtual: true,
-          allowsWithdrawal: false,
-          effectiveFrom: "2010-12-27",
-          note: "수납전용",
-        }),
-      ],
+      services: VIRTUAL_COLLECTION_SERVICES,
+      subjects: [{ category: "ordinary", codes: ["15"] }],
     },
     {
-      template: patternTemplate("XXX-XX-XXXXXXXXX"),
+      template: "XXX-SS-XXXXXXXXX",
       kind: "virtual",
-      services: cmsServices("virtualAccount", "directCredit", "additionalServices"),
-      subjectPosition: { start: 3, length: 2 },
-      subjects: [
-        defineSubject({
-          code: "16",
-          category: "ordinary",
-          virtual: true,
-          allowsWithdrawal: false,
-          effectiveFrom: "2010-12-27",
-          note: "비실명 가능",
-        }),
-      ],
+      services: VIRTUAL_COLLECTION_SERVICES,
+      subjects: [{ category: "ordinary", codes: ["16"] }],
     },
   ],
 });

@@ -17,7 +17,6 @@ import {
   type DetectionPayload,
   type DetectionSchemaOptions,
   type InstitutionIdSchemaOptions,
-  isNonNegativeFiniteNumber,
   MESSAGES,
   resolveMessages,
 } from "../contract";
@@ -124,7 +123,7 @@ export function createInstitutionIdSchema<const TId extends string>(
  * const payloadSchema = createDetectionSchema(detector.institutions.map((i) => i.id));
  * type Payload = z.infer<typeof payloadSchema>; // => DetectionPayload<"kb" | "shinhan">
  *
- * const [best] = detector.detect("110-436-387740");
+ * const [best] = detector.detect("110-123-456789");
  * if (best) payloadSchema.parse(toDetectionPayload(best)).institutionId; // => "shinhan"
  */
 export function createDetectionSchema<const TId extends string>(
@@ -132,13 +131,6 @@ export function createDetectionSchema<const TId extends string>(
   options: DetectionSchemaOptions = {},
 ): ZodType<DetectionPayloadOf<TId>> {
   const messages = resolveMessages(options.messages);
-  const services = z.object({
-    virtualAccount: z.boolean(),
-    directDebit: z.boolean(),
-    directCredit: z.boolean(),
-    additionalServices: z.boolean(),
-  });
-
   const schema = z.object({
     institutionId: createInstitutionIdSchema(ids, { message: messages.institution }),
     kind: z.enum(ACCOUNT_KINDS, { message: messages.accountKind }),
@@ -146,19 +138,19 @@ export function createDetectionSchema<const TId extends string>(
       .object({
         code: z.string(),
         category: z.enum(SUBJECT_CATEGORIES, { message: messages.subjectCategory }),
-        label: z.string().optional(),
+        label: z.string(),
       })
       .optional(),
-    score: z.custom<number>(isNonNegativeFiniteNumber, { message: messages.finiteScore }),
-    confidence: z.enum(CONFIDENCE_LEVELS, { message: messages.confidence }),
-    ambiguous: z.boolean().optional(),
-    formatted: z.string(),
-    capabilities: z.object({
-      allowsWithdrawal: z.boolean(),
-      virtual: z.boolean(),
-      validatedCheckDigit: z.boolean().nullable(),
-      services: services.nullable().optional(),
+    services: z.object({
+      virtualAccount: z.boolean(),
+      directDebit: z.boolean(),
+      directCredit: z.boolean(),
+      additionalServices: z.boolean(),
     }),
+    formatted: z.string(),
+    matchedDigits: z.number().int().min(0),
+    share: z.number().min(0).max(1),
+    confidence: z.enum(CONFIDENCE_LEVELS, { message: messages.confidence }),
   });
   // zod 3 cannot relate its inferred object type over a generic id to the payload type, so this
   // one boundary is asserted; the shared contract tests pin the runtime behaviour on zod 3 and 4.
@@ -172,7 +164,7 @@ export function createDetectionSchema<const TId extends string>(
  * Passing is a format check: it does not prove that the account exists.
  *
  * @example
- * accountSchema.parse("110-436-387740"); // => "110-436-387740"
+ * accountSchema.parse("110-123-456789"); // => "110-123-456789"
  * accountSchema.safeParse("12345").error?.issues[0]?.message; // => "계좌번호 자릿수가 부족합니다."
  * @example
  * // react-hook-form, with zodResolver from @hookform/resolvers/zod
@@ -180,7 +172,7 @@ export function createDetectionSchema<const TId extends string>(
  * const form = useForm({ resolver: zodResolver(transferSchema) });
  * @example
  * // Digits only, via `normalizeAccount` from `korean-account`
- * accountSchema.transform(normalizeAccount).parse("110-436-387740"); // => "110436387740"
+ * accountSchema.transform(normalizeAccount).parse("110-123-456789"); // => "110123456789"
  * @see {@link createAccountSchema} for the full rules and custom messages.
  */
 export const accountSchema: ZodString = createAccountSchema();
@@ -228,21 +220,19 @@ export const subjectCategorySchema: ZodType<SubjectCategory> = z.enum(SUBJECT_CA
  * Schema for the JSON payload that `toDetectionPayload` builds from a `detect` result.
  *
  * Use it where a detection crosses a trust boundary, typically a server that receives one from
- * the client. It checks shape and allowed values (`institutionId` is a built-in id; `kind`,
- * `confidence` and `subject.category` are known literals; `score` is a finite number ≥ 0). It
- * does not re-run detection, so a server that must trust the institution should call `detect`
- * on the account number itself.
+ * the client. It checks the shape and allowed values: a built-in `institutionId`, known literals
+ * and a `share` from 0 to 1. It does not re-run detection, so a server that must trust the
+ * institution should call `detect` on the account number itself.
  *
- * Keys outside `DetectionPayload` are removed at every level. A wrong literal or `score` fails
- * with the `ValidationMessages`
- * defaults; other type errors use zod's own messages. Read the type with `z.infer`, since
- * `z.input` is `unknown` on zod 4.
+ * Keys outside `DetectionPayload` are removed at every level. A wrong literal fails with the
+ * `ValidationMessages` defaults; other errors use zod's own messages. Read the type with
+ * `z.infer`, since `z.input` is `unknown` on zod 4.
  *
  * @example
  * // client.ts
  * import { detectBest, toDetectionPayload } from "korean-account";
  *
- * const best = detectBest("110-436-387740");
+ * const best = detectBest("110-123-456789");
  * if (best) {
  *   await fetch("/api/accounts", {
  *     method: "POST",

@@ -49,17 +49,23 @@ describe("arktype detectionSchema.allows", () => {
   const payload = {
     institutionId: "shinhan",
     kind: "new",
-    score: 9,
-    confidence: "high",
-    formatted: "110-436-387740",
-    capabilities: { allowsWithdrawal: true, virtual: false, validatedCheckDigit: null },
+    services: {
+      virtualAccount: false,
+      directDebit: true,
+      directCredit: true,
+      additionalServices: true,
+    },
+    formatted: "110-123-456789",
+    matchedDigits: 3,
+    share: 0.67,
+    confidence: "medium",
   };
 
   test.each([
     [payload, true],
-    [{ ...payload, score: Number.NaN }, false],
+    [{ ...payload, share: Number.NaN }, false],
     [{ ...payload, institutionId: "unknown" }, false],
-    [{ ...payload, ambiguous: undefined, extra: 1 }, true],
+    [{ ...payload, subject: undefined, extra: 1 }, true],
   ])("allows(%j) 는 %s 다", (value, expected) => {
     // Given
     const schema = detectionSchema;

@@ -72,18 +72,13 @@ export interface DetectionMessages {
    */
   readonly confidence: string;
   /**
-   * `score` is not a finite number ≥ 0: `NaN`, `±Infinity` or a negative number.
-   * @default "score 는 0 이상의 유한한 숫자여야 합니다."
-   */
-  readonly finiteScore: string;
-  /**
    * The payload is `null` or not an object. Standard-schema adapter only; the other adapters
    * report their library's own type message.
    * @default "detection payload 형식이 아닙니다."
    */
   readonly payload: string;
   /**
-   * A payload field has the wrong type, e.g. `formatted: 42`. Standard-schema adapter only;
+   * A payload field has the wrong type or range, e.g. `share: 2`. Standard-schema adapter only;
    * the other adapters report their library's own type message.
    * @default "값의 형식이 올바르지 않습니다."
    */
@@ -104,7 +99,6 @@ export const MESSAGES: ValidationMessages = {
   accountKind: "지원하지 않는 계좌 종류입니다.",
   subjectCategory: "지원하지 않는 과목 분류입니다.",
   confidence: "confidence 는 high·medium·low 중 하나여야 합니다.",
-  finiteScore: "score 는 0 이상의 유한한 숫자여야 합니다.",
   payload: "detection payload 형식이 아닙니다.",
   invalidValue: "값의 형식이 올바르지 않습니다.",
 };
@@ -183,14 +177,13 @@ const PAYLOAD_KEYS = [
   "institutionId",
   "kind",
   "subject",
-  "score",
-  "confidence",
-  "ambiguous",
+  "services",
   "formatted",
-  "capabilities",
+  "matchedDigits",
+  "share",
+  "confidence",
 ];
 const SUBJECT_KEYS = ["code", "category", "label"];
-const CAPABILITY_KEYS = ["allowsWithdrawal", "virtual", "validatedCheckDigit", "services"];
 const SERVICE_KEYS = ["virtualAccount", "directDebit", "directCredit", "additionalServices"];
 
 function pickKeys(
@@ -215,17 +208,8 @@ export function stripUnknownKeys(value: unknown): unknown {
   if (isRecord(payload.subject)) {
     payload.subject = pickKeys(payload.subject, SUBJECT_KEYS);
   }
-  if (isRecord(payload.capabilities)) {
-    const capabilities = pickKeys(payload.capabilities, CAPABILITY_KEYS);
-    if (isRecord(capabilities.services)) {
-      capabilities.services = pickKeys(capabilities.services, SERVICE_KEYS);
-    }
-    payload.capabilities = capabilities;
+  if (isRecord(payload.services)) {
+    payload.services = pickKeys(payload.services, SERVICE_KEYS);
   }
   return payload;
-}
-
-/** Whether the value is a finite number ≥ 0; `-0` passes. */
-export function isNonNegativeFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && 0 <= value;
 }

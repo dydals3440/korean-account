@@ -17,7 +17,6 @@ import {
   type DetectionSchemaOptions,
   digitCount,
   type InstitutionIdSchemaOptions,
-  isNonNegativeFiniteNumber,
   MESSAGES,
   resolveMessages,
   stripUnknownKeys,
@@ -133,7 +132,7 @@ export function createInstitutionIdSchema<const TId extends string>(
  * const payloadSchema = createDetectionSchema(detector.institutions.map((i) => i.id));
  * type Payload = typeof payloadSchema.infer; // => DetectionPayload<"kb" | "shinhan">
  *
- * const [best] = detector.detect("110-436-387740");
+ * const [best] = detector.detect("110-123-456789");
  * if (best) payloadSchema.assert(toDetectionPayload(best)).institutionId; // => "shinhan"
  */
 export function createDetectionSchema<const TId extends string>(
@@ -146,13 +145,7 @@ export function createDetectionSchema<const TId extends string>(
   const subject = type({
     code: "string",
     category: literalSchema(SUBJECT_CATEGORIES, messages.subjectCategory),
-    "label?": "string | undefined",
-  });
-  const services = type({
-    virtualAccount: "boolean",
-    directDebit: "boolean",
-    directCredit: "boolean",
-    additionalServices: "boolean",
+    label: "string",
   });
   // The id check is typed over `string` so the object type stays concrete: arktype 2.1 cannot call
   // `.pipe` on an object type that depends on the generic `TId`. The values checked are the same.
@@ -160,19 +153,16 @@ export function createDetectionSchema<const TId extends string>(
     institutionId: literalSchema<string>(ids, messages.institution),
     kind: literalSchema(ACCOUNT_KINDS, messages.accountKind),
     "subject?": [subject, "|", "undefined"],
-    score: type("number").narrow(
-      (value, ctx) =>
-        isNonNegativeFiniteNumber(value) || ctx.reject({ message: messages.finiteScore }),
-    ),
-    confidence: literalSchema(CONFIDENCE_LEVELS, messages.confidence),
-    "ambiguous?": "boolean | undefined",
-    formatted: "string",
-    capabilities: {
-      allowsWithdrawal: "boolean",
-      virtual: "boolean",
-      validatedCheckDigit: "boolean | null",
-      "services?": [services, "|", "null | undefined"],
+    services: {
+      virtualAccount: "boolean",
+      directDebit: "boolean",
+      directCredit: "boolean",
+      additionalServices: "boolean",
     },
+    formatted: "string",
+    matchedDigits: "number.integer >= 0",
+    share: "0 <= number <= 1",
+    confidence: literalSchema(CONFIDENCE_LEVELS, messages.confidence),
   });
   // Validate first so `.allows()` checks the real shape, then copy only DetectionPayload keys,
   // as zod and valibot do.
@@ -197,7 +187,7 @@ function literalSchema<const TLiteral extends string>(
  * Passing is a format check: it does not prove that the account exists.
  *
  * @example
- * accountSchema("110-436-387740"); // => "110-436-387740"
+ * accountSchema("110-123-456789"); // => "110-123-456789"
  * const out = accountSchema("12345");
  * if (out instanceof type.errors) out.summary; // => "계좌번호 자릿수가 부족합니다."
  * @example
@@ -207,7 +197,7 @@ function literalSchema<const TLiteral extends string>(
  * if (errors instanceof type.errors) errors[0]?.problem; // => "계좌번호 자릿수가 부족합니다."
  * @example
  * // Digits only, via `normalizeAccount` from `korean-account`
- * accountSchema.pipe(normalizeAccount)("110-436-387740"); // => "110436387740"
+ * accountSchema.pipe(normalizeAccount)("110-123-456789"); // => "110123456789"
  * @see {@link createAccountSchema} for the full rules and custom messages.
  */
 export const accountSchema: Type<string> = createAccountSchema();
@@ -250,20 +240,19 @@ export const subjectCategorySchema: Type<SubjectCategory> = literalSchema(
  * Schema for the JSON payload that `toDetectionPayload` builds from a `detect` result.
  *
  * Use it where a detection crosses a trust boundary, typically a server that receives one from
- * the client. It checks shape and allowed values (`institutionId` is a built-in id; `kind`,
- * `confidence` and `subject.category` are known literals; `score` is a finite number ≥ 0). It
- * does not re-run detection, so a server that must trust the institution should call `detect`
- * on the account number itself.
+ * the client. It checks the shape and allowed values: a built-in `institutionId`, known literals
+ * and a `share` from 0 to 1. It does not re-run detection, so a server that must trust the
+ * institution should call `detect` on the account number itself.
  *
- * Keys outside `DetectionPayload` are removed at every level, and optional keys may be set to
- * `undefined`. A wrong literal or `score` fails with its `ValidationMessages` default, unprefixed;
- * a missing key and other type errors use arktype's own messages.
+ * Keys outside `DetectionPayload` are removed at every level, and `subject` may be set to
+ * `undefined`. A wrong literal fails with its `ValidationMessages` default, unprefixed; a missing
+ * key and other errors use arktype's own messages.
  *
  * @example
  * // client.ts
  * import { detectBest, toDetectionPayload } from "korean-account";
  *
- * const best = detectBest("110-436-387740");
+ * const best = detectBest("110-123-456789");
  * if (best) {
  *   await fetch("/api/accounts", {
  *     method: "POST",

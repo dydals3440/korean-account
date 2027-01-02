@@ -6,7 +6,6 @@ import { deutsche } from "./deutsche";
 import { gwangju } from "./gwangju";
 import { gyeongnam } from "./gyeongnam";
 import { hana } from "./hana";
-import { hanaSecuritiesCma } from "./hana-securities-cma";
 import { hsbc } from "./hsbc";
 import { ibk } from "./ibk";
 import { imBank } from "./im-bank";
@@ -33,7 +32,6 @@ export {
   gwangju,
   gyeongnam,
   hana,
-  hanaSecuritiesCma,
   hsbc,
   ibk,
   imBank,
@@ -74,7 +72,6 @@ export const banks = [
   jpmc,
   boa,
   bnpParibas,
-  hanaSecuritiesCma,
   shinhan,
   kbank,
   kakao,

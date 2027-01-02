@@ -17,7 +17,6 @@ import {
   type DetectionPayload,
   type DetectionSchemaOptions,
   type InstitutionIdSchemaOptions,
-  isNonNegativeFiniteNumber,
   MESSAGES,
   resolveMessages,
 } from "../contract";
@@ -121,7 +120,7 @@ export function createInstitutionIdSchema<const TId extends string>(
  * const payloadSchema = createDetectionSchema(detector.institutions.map((i) => i.id));
  * type Payload = v.InferOutput<typeof payloadSchema>; // => DetectionPayload<"kb" | "shinhan">
  *
- * const [best] = detector.detect("110-436-387740");
+ * const [best] = detector.detect("110-123-456789");
  * if (best) v.parse(payloadSchema, toDetectionPayload(best)).institutionId; // => "shinhan"
  */
 export function createDetectionSchema<const TId extends string>(
@@ -129,13 +128,6 @@ export function createDetectionSchema<const TId extends string>(
   options: DetectionSchemaOptions = {},
 ): v.GenericSchema<DetectionPayloadOf<TId>> {
   const messages = resolveMessages(options.messages);
-  const services = v.object({
-    virtualAccount: v.boolean(),
-    directDebit: v.boolean(),
-    directCredit: v.boolean(),
-    additionalServices: v.boolean(),
-  });
-
   return v.object({
     institutionId: createInstitutionIdSchema(ids, { message: messages.institution }),
     kind: v.picklist(ACCOUNT_KINDS, messages.accountKind),
@@ -143,19 +135,19 @@ export function createDetectionSchema<const TId extends string>(
       v.object({
         code: v.string(),
         category: v.picklist(SUBJECT_CATEGORIES, messages.subjectCategory),
-        label: v.optional(v.string()),
+        label: v.string(),
       }),
     ),
-    score: v.custom<number>(isNonNegativeFiniteNumber, messages.finiteScore),
-    confidence: v.picklist(CONFIDENCE_LEVELS, messages.confidence),
-    ambiguous: v.optional(v.boolean()),
-    formatted: v.string(),
-    capabilities: v.object({
-      allowsWithdrawal: v.boolean(),
-      virtual: v.boolean(),
-      validatedCheckDigit: v.nullable(v.boolean()),
-      services: v.optional(v.nullable(services)),
+    services: v.object({
+      virtualAccount: v.boolean(),
+      directDebit: v.boolean(),
+      directCredit: v.boolean(),
+      additionalServices: v.boolean(),
     }),
+    formatted: v.string(),
+    matchedDigits: v.pipe(v.number(), v.integer(), v.minValue(0)),
+    share: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
+    confidence: v.picklist(CONFIDENCE_LEVELS, messages.confidence),
   });
 }
 
@@ -166,7 +158,7 @@ export function createDetectionSchema<const TId extends string>(
  * Passing is a format check: it does not prove that the account exists.
  *
  * @example
- * v.parse(accountSchema, "110-436-387740"); // => "110-436-387740"
+ * v.parse(accountSchema, "110-123-456789"); // => "110-123-456789"
  * v.safeParse(accountSchema, "12345").issues?.[0].message; // => "계좌번호 자릿수가 부족합니다."
  * @example
  * // react-hook-form, with valibotResolver from @hookform/resolvers/valibot
@@ -175,7 +167,7 @@ export function createDetectionSchema<const TId extends string>(
  * @example
  * // Digits only, via `normalizeAccount` from `korean-account`
  * const accountDigitsSchema = v.pipe(accountSchema, v.transform(normalizeAccount));
- * v.parse(accountDigitsSchema, "110-436-387740"); // => "110436387740"
+ * v.parse(accountDigitsSchema, "110-123-456789"); // => "110123456789"
  * @see {@link createAccountSchema} for the full rules and custom messages.
  */
 export const accountSchema: v.GenericSchema<string> = createAccountSchema();
@@ -222,20 +214,18 @@ export const subjectCategorySchema: v.GenericSchema<SubjectCategory> = v.picklis
  * Schema for the JSON payload that `toDetectionPayload` builds from a `detect` result.
  *
  * Use it where a detection crosses a trust boundary, typically a server that receives one from
- * the client. It checks shape and allowed values (`institutionId` is a built-in id; `kind`,
- * `confidence` and `subject.category` are known literals; `score` is a finite number ≥ 0). It
- * does not re-run detection, so a server that must trust the institution should call `detect`
- * on the account number itself.
+ * the client. It checks the shape and allowed values: a built-in `institutionId`, known literals
+ * and a `share` from 0 to 1. It does not re-run detection, so a server that must trust the
+ * institution should call `detect` on the account number itself.
  *
- * Keys outside `DetectionPayload` are removed at every level. A wrong literal or `score` fails
- * with the `ValidationMessages`
- * defaults; a missing key and other type errors use valibot's own messages.
+ * Keys outside `DetectionPayload` are removed at every level. A wrong literal fails with the
+ * `ValidationMessages` defaults; a missing key and other errors use valibot's own messages.
  *
  * @example
  * // client.ts
  * import { detectBest, toDetectionPayload } from "korean-account";
  *
- * const best = detectBest("110-436-387740");
+ * const best = detectBest("110-123-456789");
  * if (best) {
  *   await fetch("/api/accounts", {
  *     method: "POST",

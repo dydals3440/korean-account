@@ -3,98 +3,57 @@ import { expectTypeOf, test } from "vitest";
 import type {
   AccountKind,
   AccountPattern,
-  AdditionalRule,
-  BranchRule,
-  BranchRuleResult,
-  CheckDigitVerifier,
   CmsService,
   CmsServices,
   Confidence,
-  CreateDetectorOptions,
-  DetectionCapabilities,
+  DetectBestOptions,
+  Detection,
+  DetectionPayload,
   DetectionResult,
   DetectOptions,
   Detector,
-  ExtendDetectorOptions,
-  GlobalRule,
+  DigitCondition,
   Institution,
-  ResolvedSubject,
   InstitutionCategory,
   InstitutionCode,
   InstitutionId,
-  InstitutionIdByCategory,
   InstitutionIdInput,
-  PatternTemplate,
-  PatternToken,
-  SearchInstitutionsFilter,
-  PickPatternFilter,
-  DigitSpan,
   RegisteredInstitution,
-  ScoringWeights,
   Subject,
   SubjectCategory,
+  SubjectGroup,
 } from ".";
-import type { DetectionPayload } from "./adapters/zod";
 
-// Removing or renaming a type export breaks compilation here; value exports are guarded by `index.spec.ts`.
-type PublicTypeSurface = [
+/** Removing or renaming a public type breaks the compilation of this list. */
+type PublicTypes = [
   AccountKind,
   AccountPattern,
-  AdditionalRule,
-  BranchRule,
-  BranchRuleResult,
-  CheckDigitVerifier,
   CmsService,
   CmsServices,
   Confidence,
-  CreateDetectorOptions,
-  DetectOptions,
-  DetectionCapabilities,
+  DetectBestOptions,
+  Detection,
+  DetectionPayload,
   DetectionResult,
+  DetectOptions,
   Detector,
-  ExtendDetectorOptions,
-  GlobalRule,
+  DigitCondition,
   Institution,
   InstitutionCategory,
   InstitutionCode,
   InstitutionId,
-  // The only generic without a default type argument.
-  InstitutionIdByCategory<"bank">,
   InstitutionIdInput,
-  PatternTemplate,
-  PatternToken,
-  SearchInstitutionsFilter,
-  PickPatternFilter,
-  DigitSpan,
   RegisteredInstitution,
-  ScoringWeights,
   Subject,
   SubjectCategory,
-  DetectionPayload,
-  ResolvedSubject,
+  SubjectGroup,
 ];
 
-test("공개 타입 export 33개가 모두 존재한다", () => {
-  // Given
-  type Surface = PublicTypeSurface;
-
-  // When
-  type ExportCount = Surface["length"];
-
-  // Then
-  expectTypeOf<ExportCount>().toEqualTypeOf<33>();
+test("공개 타입은 21개다", () => {
+  expectTypeOf<PublicTypes["length"]>().toEqualTypeOf<21>();
 });
 
-test("DetectionResult.subject 는 기본값이 채워진 ResolvedSubject 다", () => {
-  // Given
-  type DetectedSubject = NonNullable<DetectionResult["subject"]>;
-
-  // When
-  type Label = DetectedSubject["label"];
-  type AllowsWithdrawal = DetectedSubject["allowsWithdrawal"];
-
-  // Then
-  expectTypeOf<DetectedSubject>().toEqualTypeOf<ResolvedSubject>();
-  expectTypeOf<Label>().toEqualTypeOf<string>();
-  expectTypeOf<AllowsWithdrawal>().toEqualTypeOf<boolean>();
+test("기관 ID 와 코드는 리터럴 유니온이다", () => {
+  expectTypeOf<Extract<InstitutionId, "shinhan" | "no-such-bank">>().toEqualTypeOf<"shinhan">();
+  expectTypeOf<Extract<InstitutionCode, "088" | "000">>().toEqualTypeOf<"088">();
 });

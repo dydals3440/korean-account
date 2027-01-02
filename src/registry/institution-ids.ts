@@ -1,10 +1,9 @@
 /**
- * Built-in institution ids as plain literals, in `institutions` order. Adapters validate ids
- * against this list without bundling the registry data; `institution-ids.types.spec.ts` fails
- * when it drifts from the registry.
+ * Built-in institution ids in `institutions` order. Adapters check ids against this list
+ * without bundling the registry; `institution-ids.types.spec.ts` keeps the two equal.
  */
 export const INSTITUTION_IDS = [
-  // banks (25)
+  // banks (24)
   "kdb",
   "ibk",
   "kb",
@@ -25,7 +24,6 @@ export const INSTITUTION_IDS = [
   "jpmc",
   "boa",
   "bnp-paribas",
-  "hana-securities-cma",
   "shinhan",
   "kbank",
   "kakao",
@@ -66,8 +64,5 @@ export const INSTITUTION_IDS = [
   "woori-inv",
 ] as const;
 
-/**
- * Union of built-in institution ids, e.g. `"kb" | "shinhan" | "toss" | ...`. Accepted by
- * `getInstitution`, `pickPattern` and the `detect` filters.
- */
+/** Union of the built-in institution ids, e.g. `"kb" | "shinhan" | "toss"`. */
 export type InstitutionId = (typeof INSTITUTION_IDS)[number];

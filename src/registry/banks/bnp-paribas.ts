@@ -1,5 +1,6 @@
-import { cmsServices, defineInstitution, patternTemplate } from "../../core/define";
+import { cmsServices, defineInstitution } from "../../define";
 
+/** KFTC table p.10. */
 export const bnpParibas = defineInstitution({
   id: "bnp-paribas",
   code: "061",
@@ -10,11 +11,9 @@ export const bnpParibas = defineInstitution({
   userBaseMillions: 0.01,
   patterns: [
     {
-      template: patternTemplate("XXXXX-XXXXXX-XXX"),
+      template: "XXXXX-XXXXXX-XXX",
       kind: "new",
       services: cmsServices("directDebit", "directCredit"),
-      effectiveFrom: "2019-01-21",
-      note: "서비스 미참가",
     },
   ],
 });

@@ -60,7 +60,7 @@ describe("standard-schema 인터페이스", () => {
 
   test("유효하면 value 를, 무효하면 한국어 message 이슈를 반환한다", () => {
     // Given
-    const validInput = "110-436-387740";
+    const validInput = "110-123-456789";
     const invalidInput = "12345";
 
     // When
@@ -68,7 +68,7 @@ describe("standard-schema 인터페이스", () => {
     const failure = validateSync(accountSchema, invalidInput);
 
     // Then
-    expect(pass).toEqual({ value: "110-436-387740" });
+    expect(pass).toEqual({ value: "110-123-456789" });
     expect(failure.issues?.[0]?.message).toBe(MESSAGES.minDigits);
   });
 
@@ -77,10 +77,16 @@ describe("standard-schema 인터페이스", () => {
     const input = {
       institutionId: "unknown",
       kind: "new",
-      score: 1,
-      confidence: "high",
-      formatted: "x",
-      capabilities: { allowsWithdrawal: true, virtual: false, validatedCheckDigit: null },
+      services: {
+        virtualAccount: false,
+        directDebit: true,
+        directCredit: true,
+        additionalServices: true,
+      },
+      formatted: "110-123-456789",
+      matchedDigits: 3,
+      share: 0.67,
+      confidence: "medium",
     };
 
     // When
@@ -92,7 +98,13 @@ describe("standard-schema 인터페이스", () => {
 
   test("detection 의 무효한 필드를 한 번에 모두 이슈로 모은다", () => {
     // Given
-    const input = { institutionId: "unknown", kind: "new", score: -1, confidence: "high" };
+    const input = {
+      institutionId: "unknown",
+      kind: "new",
+      services: { virtualAccount: false, directDebit: 1, directCredit: true },
+      share: 2,
+      confidence: "high",
+    };
 
     // When
     const result = validateSync(detectionSchema, input);
@@ -100,9 +112,11 @@ describe("standard-schema 인터페이스", () => {
     // Then
     expect(result.issues?.map((issue) => issue.path)).toEqual([
       ["institutionId"],
-      ["score"],
+      ["services", "directDebit"],
+      ["services", "additionalServices"],
       ["formatted"],
-      ["capabilities"],
+      ["matchedDigits"],
+      ["share"],
     ]);
   });
 

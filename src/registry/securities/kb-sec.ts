@@ -1,6 +1,7 @@
-import { defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.14. */
 export const kbSec = defineInstitution({
   id: "kb-sec",
   code: "218",
@@ -10,42 +11,19 @@ export const kbSec = defineInstitution({
   category: "securities",
   aliases: ["KB증권", "현대증권"],
   userBaseMillions: 12,
-  successorOf: ["hyundai-sec"],
   patterns: [
+    { template: "XXX-XXX-XXX-XX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
+    { template: "XXX-XXX-XXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
     {
-      template: patternTemplate("XXX-XX-XXXXXX"),
+      template: "XXX-SS-XXXXXX",
       kind: "old",
       services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 3, length: 2 },
       subjects: [
-        defineSubject({ code: "01", category: "ordinary" }),
-        defineSubject({ code: "06", category: "savings" }),
-        defineSubject({ code: "07", category: "savings" }),
-        defineSubject({ code: "10", category: "savings" }),
-        defineSubject({ code: "11", category: "savings" }),
-        defineSubject({ code: "12", category: "savings" }),
-        defineSubject({ code: "16", category: "savings" }),
-        defineSubject({ code: "30", category: "savings" }),
-        defineSubject({ code: "40", category: "savings" }),
-        defineSubject({ code: "45", category: "savings" }),
-        defineSubject({ code: "50", category: "savings" }),
-        defineSubject({ code: "55", category: "savings" }),
-        defineSubject({ code: "61", category: "savings" }),
-        defineSubject({ code: "62", category: "savings" }),
-        defineSubject({ code: "63", category: "savings" }),
-        defineSubject({ code: "64", category: "savings" }),
-        defineSubject({ code: "65", category: "savings" }),
-        defineSubject({ code: "66", category: "savings" }),
-        defineSubject({ code: "67", category: "savings" }),
-        defineSubject({ code: "68", category: "savings" }),
-        defineSubject({ code: "69", category: "savings" }),
+        {
+          category: "other",
+          codes: ["01", "06", "07", "10", "11", "12", "16", "30", "40", "45", "50", "55", "61~69"],
+        },
       ],
     },
-    {
-      template: patternTemplate("XXX-XXX-XX-X-XX"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-    },
-    { template: patternTemplate("XXX-XXX-XX-X"), kind: "new", services: REGULAR_ACCOUNT_SERVICES },
   ],
 });

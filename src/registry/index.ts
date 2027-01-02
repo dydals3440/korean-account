@@ -1,10 +1,6 @@
 export * from "./banks";
+export { getInstitution } from "./get-institution";
 export type { InstitutionId } from "./institution-ids";
-export {
-  institutions,
-  type InstitutionCode,
-  type InstitutionIdByCategory,
-  type RegisteredInstitution,
-} from "./institutions";
+export { type InstitutionCode, institutions, type RegisteredInstitution } from "./institutions";
 export * from "./non-banks";
 export * from "./securities";

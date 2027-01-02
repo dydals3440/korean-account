@@ -1,5 +1,6 @@
-import { cmsServices, defineInstitution, patternTemplate } from "../../core/define";
+import { cmsServices, defineInstitution } from "../../define";
 
+/** KFTC table p.10. */
 export const jpmc = defineInstitution({
   id: "jpmc",
   code: "057",
@@ -10,10 +11,9 @@ export const jpmc = defineInstitution({
   userBaseMillions: 0.01,
   patterns: [
     {
-      template: patternTemplate("XXXXXXXXXX"),
+      template: "XXXXXXXXXX",
       kind: "new",
       services: cmsServices("directDebit", "directCredit"),
-      effectiveFrom: "2009-06-29",
     },
   ],
 });
