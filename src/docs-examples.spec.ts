@@ -32,7 +32,7 @@ const read = (path: string): string => readFileSync(new URL(path, ROOT), "utf8")
 const list = (directory: string, extension: string): readonly string[] =>
   readdirSync(new URL(directory, ROOT), { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(extension))
-    .map((path) => `${directory}/${path}`);
+    .map((path) => `${directory}/${path.replaceAll("\\", "/")}`);
 
 /** Code blocks marked `ts`; `ts ignore` marks the ones that need a server or a framework. */
 const extractMarkdownExamples = (source: string): readonly string[] =>
