@@ -82,7 +82,8 @@ Git 태그는 `vX.Y.Z`, GitHub Release 제목도 `vX.Y.Z`로 통일합니다. Ch
 
 1. 기능 PR이 main에 들어가면 `version` job이 버전 PR을 만듭니다. 봇(`GITHUB_TOKEN`)이 연 PR에는 CI가 돌지 않으므로 `gh pr close <번호> && gh pr reopen <번호>`로 다시 열어 CI를 돌린 뒤 squash merge합니다.
 2. 버전 PR이 머지되면 `select-mode`가 `publish`를 고르고 `publish` job이 승인을 기다립니다. Verify 로그에서 게시 대상(`korean-account@X.Y.Z`)과 SHA-256을 확인한 뒤 Actions 화면이나 `gh api`로 승인합니다. 대기 중에도 다른 main push는 막히지 않습니다(job 단위 concurrency).
-3. 게시 후 npm `latest`, provenance(attestations), 실제 설치, 태그, GitHub Release를 확인한 뒤 완료로 기록합니다.
+3. npm은 새 버전을 악성코드 검사가 끝난 뒤에 공개합니다. 보통 5분, 바쁠 때는 15분 넘게 걸리고 그동안은 404로 보입니다([npm 공지](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)). 검사 결과에 따라 보류되거나 차단될 수도 있습니다. 다시 게시하지 말고 기다립니다. 공개 전에 main에 push하면 `select-mode`가 게시되지 않은 버전으로 보고 `publish`를 또 고르므로, 그동안은 PR을 머지하지 않습니다.
+4. npm `latest`, provenance(attestations), 실제 설치, 태그, GitHub Release를 확인한 뒤 완료로 기록합니다.
 
 - 게시는 npm Trusted Publishing(OIDC)과 provenance를 씁니다. npm의 `korean-account`에 GitHub `dydals3440/korean-account`와 workflow `release.yml`이 연결되어 있어 `NPM_TOKEN`이 필요 없습니다. workflow 파일 이름을 바꾸면 npm 설정도 함께 바꿉니다. npm의 trusted publisher에 environment `npm`을 지정하면 승인 없이는 게시할 수 없게 됩니다(이 workflow가 main에 들어간 뒤 지정).
 - 릴리스 도구는 `.nvmrc`의 Node, `packageManager`의 pnpm, npm 12.2.3입니다. 소스에서 직접 게시할 때는 `prepublishOnly`가 빌드와 배포물 검사를 실행합니다. 자동 게시는 검증한 tarball을 `pack-dir-artifact-id`로 전달합니다. `script`를 추가하면 이 경로를 우회하므로 지정하지 않습니다.
