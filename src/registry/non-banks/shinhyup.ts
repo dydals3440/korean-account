@@ -1,6 +1,7 @@
-import { cmsServices, defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { cmsServices, defineInstitution } from "../../define";
+import { DEPOSIT_ONLY_SERVICES, EVERY_SERVICE, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.9. */
 export const shinhyup = defineInstitution({
   id: "shinhyup",
   code: "048",
@@ -12,118 +13,47 @@ export const shinhyup = defineInstitution({
   userBaseMillions: 12,
   patterns: [
     {
-      template: patternTemplate("XXX-XXX-XXXX"),
+      template: "SSS-XXX-XXXXX-X",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      effectiveFrom: "2009-01-12",
-    },
-    {
-      template: patternTemplate("XXX-XXXX-XXXX"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-      effectiveFrom: "2009-01-12",
-    },
-    {
-      template: patternTemplate("XXX-XXX-XXXXX-X"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-      effectiveFrom: "2009-01-12",
-      identifierPosition: { start: 0, length: 3 },
-      identifiers: [
-        "110",
-        "131",
-        "132",
-        "134",
-        "137",
-        "138",
-        "142",
-        "144",
-        "145",
-        "731",
-        "177",
-        "133",
-        "136",
-        "135",
-        "910",
-      ],
-      subjectPosition: { start: 0, length: 3 },
       subjects: [
-        defineSubject({ code: "110", category: "ordinary", allowsWithdrawal: false }),
-        defineSubject({ code: "131", category: "ordinary" }),
-        defineSubject({ code: "132", category: "ordinary" }),
-        defineSubject({ code: "134", category: "ordinary" }),
-        defineSubject({ code: "137", category: "ordinary" }),
-        defineSubject({
-          code: "138",
+        {
           category: "ordinary",
-          effectiveFrom: "2015-10-05",
-        }),
-        defineSubject({
-          code: "142",
-          category: "ordinary",
-          effectiveFrom: "2024-12-31",
-        }),
-        defineSubject({
-          code: "144",
-          category: "ordinary",
-          effectiveFrom: "2025-12-22",
-        }),
-        defineSubject({
-          code: "145",
-          category: "ordinary",
-          effectiveFrom: "2026-02-23",
-        }),
-        defineSubject({ code: "731", category: "ordinary" }),
-        defineSubject({ code: "177", category: "savings", allowsWithdrawal: false }),
-        defineSubject({ code: "133", category: "free-savings" }),
-        defineSubject({ code: "136", category: "free-savings" }),
-        defineSubject({ code: "135", category: "corporate-free" }),
-        defineSubject({
-          code: "910",
-          services: cmsServices(
-            "virtualAccount",
-            "directDebit",
-            "directCredit",
-            "additionalServices",
-          ),
-          category: "ordinary",
-          virtual: true,
-          effectiveFrom: "2011-02-28",
-        }),
+          codes: ["131", "132", "134", "731", "137", "138", "142", "144", "145"],
+        },
+        { category: "free-savings", codes: ["133", "136"] },
+        { category: "corporate-free", codes: ["135"] },
       ],
     },
     {
-      template: patternTemplate("XXX-XXX-XXXXX-X"),
+      template: "SSS-XXX-XXXXX-X",
       kind: "incoming-only",
-      services: REGULAR_ACCOUNT_SERVICES,
-      effectiveFrom: "2009-01-12",
-      identifierPosition: { start: 0, length: 3 },
-      identifiers: ["170", "171", "172", "173", "174", "178"],
-      subjectPosition: { start: 0, length: 3 },
-      subjects: ["170", "171", "172", "173", "174", "178"].map((code) =>
-        defineSubject({
-          code,
-          category: "installment",
-          allowsWithdrawal: false,
-        }),
-      ),
-    },
-    {
-      template: patternTemplate("XXXXX-XX-XXXXX-X"),
-      kind: "old",
-      services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 5, length: 2 },
+      services: DEPOSIT_ONLY_SERVICES,
       subjects: [
-        defineSubject({ code: "12", category: "ordinary" }),
-        defineSubject({ code: "13", category: "ordinary" }),
+        { category: "ordinary", codes: ["110"] },
+        { category: "savings", codes: ["177"] },
+        { category: "installment", codes: ["170", "171", "172", "173", "174", "178"] },
       ],
     },
     {
-      template: patternTemplate("XXXXX-XX-XXXXXX-X"),
+      template: "SSS-XXX-XXXXX-X",
+      kind: "virtual",
+      services: EVERY_SERVICE,
+      subjects: [{ category: "ordinary", codes: ["910"], label: "가상계좌" }],
+    },
+    { template: "XXX-XXX-XXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
+    { template: "XXX-XXXX-XXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
+    {
+      template: "XXXXX-SS-XXXXX-X",
       kind: "old",
+      services: REGULAR_ACCOUNT_SERVICES,
+      subjects: [{ category: "ordinary", codes: ["12", "13"] }],
+    },
+    {
+      template: "XXXXX-SS-XXXXXX-X",
+      kind: "incoming-only",
       services: cmsServices("directCredit"),
-      subjectPosition: { start: 5, length: 2 },
-      subjects: [defineSubject({ code: "14", category: "ordinary", allowsWithdrawal: false })],
+      subjects: [{ category: "ordinary", codes: ["14"] }],
     },
   ],
 });

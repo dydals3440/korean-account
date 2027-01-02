@@ -16,7 +16,6 @@ import {
   type DetectionSchemaOptions,
   digitCount,
   type InstitutionIdSchemaOptions,
-  isNonNegativeFiniteNumber,
   isRecord,
   MESSAGES,
   resolveMessages,
@@ -70,6 +69,14 @@ function isString(value: unknown): value is string {
 
 function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && 0 <= value;
+}
+
+function isShare(value: unknown): value is number {
+  return typeof value === "number" && 0 <= value && value <= 1;
 }
 
 /**
@@ -191,40 +198,19 @@ export function createDetectionSchema<const TId extends string>(
     if (!isCategory(subject.category)) {
       issues.push({ message: messages.subjectCategory, path: ["subject", "category"] });
     }
-    if (subject.label !== undefined && !isString(subject.label)) {
+    if (!isString(subject.label)) {
       issues.push({ message: messages.invalidValue, path: ["subject", "label"] });
     }
   }
 
-  function collectCapabilityIssues(capabilities: unknown, issues: Issues): void {
-    if (!isRecord(capabilities)) {
-      issues.push({ message: messages.invalidValue, path: ["capabilities"] });
-      return;
-    }
-    for (const key of ["allowsWithdrawal", "virtual"] as const) {
-      if (!isBoolean(capabilities[key])) {
-        issues.push({ message: messages.invalidValue, path: ["capabilities", key] });
-      }
-    }
-    const checkDigit = capabilities.validatedCheckDigit;
-    if (checkDigit !== null && !isBoolean(checkDigit)) {
-      issues.push({
-        message: messages.invalidValue,
-        path: ["capabilities", "validatedCheckDigit"],
-      });
-    }
-    collectServiceIssues(capabilities.services, issues);
-  }
-
   function collectServiceIssues(services: unknown, issues: Issues): void {
-    if (services === undefined || services === null) return;
     if (!isRecord(services)) {
-      issues.push({ message: messages.invalidValue, path: ["capabilities", "services"] });
+      issues.push({ message: messages.invalidValue, path: ["services"] });
       return;
     }
     for (const key of ["virtualAccount", "directDebit", "directCredit", "additionalServices"]) {
       if (!isBoolean(services[key])) {
-        issues.push({ message: messages.invalidValue, path: ["capabilities", "services", key] });
+        issues.push({ message: messages.invalidValue, path: ["services", key] });
       }
     }
   }
@@ -240,19 +226,19 @@ export function createDetectionSchema<const TId extends string>(
     }
     if (!isKind(value.kind)) issues.push({ message: messages.accountKind, path: ["kind"] });
     collectSubjectIssues(value.subject, issues);
-    if (!isNonNegativeFiniteNumber(value.score)) {
-      issues.push({ message: messages.finiteScore, path: ["score"] });
+    collectServiceIssues(value.services, issues);
+    if (!isString(value.formatted)) {
+      issues.push({ message: messages.invalidValue, path: ["formatted"] });
+    }
+    if (!isCount(value.matchedDigits)) {
+      issues.push({ message: messages.invalidValue, path: ["matchedDigits"] });
+    }
+    if (!isShare(value.share)) {
+      issues.push({ message: messages.invalidValue, path: ["share"] });
     }
     if (!isConfidence(value.confidence)) {
       issues.push({ message: messages.confidence, path: ["confidence"] });
     }
-    if (value.ambiguous !== undefined && !isBoolean(value.ambiguous)) {
-      issues.push({ message: messages.invalidValue, path: ["ambiguous"] });
-    }
-    if (!isString(value.formatted)) {
-      issues.push({ message: messages.invalidValue, path: ["formatted"] });
-    }
-    collectCapabilityIssues(value.capabilities, issues);
     return issues.length === 0;
   }
 
@@ -272,7 +258,7 @@ export function createDetectionSchema<const TId extends string>(
  * @example
  * const result = await accountSchema["~standard"].validate("12345");
  * result.issues?.[0]?.message; // => "계좌번호 자릿수가 부족합니다."
- * accountSchema["~standard"].validate("110-436-387740"); // => { value: "110-436-387740" }
+ * accountSchema["~standard"].validate("110-123-456789"); // => { value: "110-123-456789" }
  * @example
  * // TanStack Form takes a Standard Schema as a field validator
  * <form.Field name="account" validators={{ onChange: accountSchema }}>{renderField}</form.Field>
@@ -330,13 +316,12 @@ export const subjectCategorySchema: StandardSchemaV1<SubjectCategory> = fromGuar
  * Schema for the JSON payload that `toDetectionPayload` builds from a `detect` result.
  *
  * Use it where a detection crosses a trust boundary, typically a server that receives one from
- * the client. It checks shape and allowed values (`institutionId` is a built-in id; `kind`,
- * `confidence` and `subject.category` are known literals; `score` is a finite number ≥ 0). It
- * does not re-run detection, so a server that must trust the institution should call `detect`
- * on the account number itself.
+ * the client. It checks the shape and allowed values: a built-in `institutionId`, known literals
+ * and a `share` from 0 to 1. It does not re-run detection, so a server that must trust the
+ * institution should call `detect` on the account number itself.
  *
  * Every invalid field is reported in one pass, each issue with a `path` such as
- * `["capabilities", "virtual"]`. A value that is not an object fails with `payload` and no
+ * `["services", "directDebit"]`. A value that is not an object fails with `payload` and no
  * path; a field of the wrong type fails with `invalidValue`. On success `value` is a copy that
  * keeps only `DetectionPayload` keys, at every level.
  *
@@ -344,7 +329,7 @@ export const subjectCategorySchema: StandardSchemaV1<SubjectCategory> = fromGuar
  * // client.ts
  * import { detectBest, toDetectionPayload } from "korean-account";
  *
- * const best = detectBest("110-436-387740");
+ * const best = detectBest("110-123-456789");
  * if (best) {
  *   await fetch("/api/accounts", {
  *     method: "POST",
@@ -360,9 +345,10 @@ export const subjectCategorySchema: StandardSchemaV1<SubjectCategory> = fromGuar
  * if (result.issues) return Response.json({ issues: result.issues }, { status: 400 });
  * result.value.institutionId; // => "shinhan"
  * @example
- * const result = await detectionSchema["~standard"].validate({ institutionId: "x", score: -1 });
+ * const result = await detectionSchema["~standard"].validate({ institutionId: "x", share: 2 });
  * result.issues?.map((issue) => issue.path);
- * // => [["institutionId"], ["kind"], ["score"], ["confidence"], ["formatted"], ["capabilities"]]
+ * // => [["institutionId"], ["kind"], ["services"], ["formatted"], ["matchedDigits"], ["share"],
+ * //     ["confidence"]]
  * @see {@link createDetectionSchema} for a custom detector's institutions.
  */
 export const detectionSchema: StandardSchemaV1<DetectionPayload> =

@@ -1,6 +1,7 @@
-import { cmsServices, defineInstitution, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES, VIRTUAL_COLLECTION_SERVICES } from "../service-presets";
 
+/** KFTC table p.10. */
 export const boa = defineInstitution({
   id: "boa",
   code: "060",
@@ -10,17 +11,11 @@ export const boa = defineInstitution({
   aliases: ["BOA", "Bank of America"],
   userBaseMillions: 0.01,
   patterns: [
+    { template: "XXXX-XXXXX-XX-X", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
     {
-      template: patternTemplate("XXXX-XXXXX-XX-X"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-      effectiveFrom: "2012-07-16",
-    },
-    {
-      template: patternTemplate("XXXX-XXXXXXXXXX"),
+      template: "XXXX-XXXXXXXXXX",
       kind: "incoming-only",
-      services: cmsServices("virtualAccount", "directCredit", "additionalServices"),
-      note: "조회·입금 전용 (PDF: 출금이체 ×)",
+      services: VIRTUAL_COLLECTION_SERVICES,
     },
   ],
 });

@@ -1,5 +1,6 @@
-import { cmsServices, defineInstitution, patternTemplate } from "../../core/define";
+import { cmsServices, defineInstitution } from "../../define";
 
+/** KFTC table p.18. */
 export const kakaopaySec = defineInstitution({
   id: "kakaopay-sec",
   code: "288",
@@ -10,10 +11,9 @@ export const kakaopaySec = defineInstitution({
   userBaseMillions: 8.6,
   patterns: [
     {
-      template: patternTemplate("XXXXXXXXXXX"),
+      template: "XXXXXXXXXXX",
       kind: "new",
       services: cmsServices("directDebit", "directCredit"),
-      effectiveFrom: "2021-12-16",
     },
   ],
 });

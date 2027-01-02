@@ -1,26 +1,14 @@
-export { detect, detectBest } from "./builtin/detect";
-export { getInstitution } from "./builtin/get-institution";
-export { pickPattern, type PickPatternFilter } from "./builtin/pick-pattern";
-export { searchInstitutions, type SearchInstitutionsFilter } from "./builtin/search-institutions";
+export { formatAccount } from "./account/format-account";
+export { normalizeAccount } from "./account/normalize-account";
 
-export { createDetector } from "./core/detector/create-detector";
-export { prevalence } from "./core/detector/prevalence";
-export { toDetectionPayload } from "./core/detector/to-detection-payload";
+export { createDetector } from "./detection/create-detector";
+export { detect } from "./detection/detect";
+export { detectBest } from "./detection/detect-best";
+export { toDetectionPayload } from "./detection/to-detection-payload";
 
-export {
-  cmsServices,
-  defineBranchRule,
-  defineInstitution,
-  defineSubject,
-  patternTemplate,
-} from "./core/define";
+export { cmsServices, defineInstitution } from "./define";
 
-export { extractIdentifier } from "./core/account/extract-identifier";
-export { extractSubject } from "./core/account/extract-subject";
-export { formatAccount } from "./core/account/format-account";
-export { normalizeAccount } from "./core/account/normalize-account";
-
-export { accountKindLabels, subjectCategoryLabels } from "./core/labels";
+export * from "./registry";
 
 export {
   ACCOUNT_KINDS,
@@ -28,20 +16,6 @@ export {
   INSTITUTION_CATEGORIES,
   SUBJECT_CATEGORIES,
 } from "./constants";
-
-export * from "./registry";
-
-export {
-  kb11FirstDigit,
-  kbank10First9,
-  kbank14First79,
-  normalizeSubject,
-  scoreToConfidence,
-  suhyup11BranchToCoop,
-  suhyup12BranchToCoop,
-  suhyup14BranchToCoop,
-  suhyupCoop12BranchToBank,
-  toss12First1719,
-} from "./deprecated";
+export { accountKindLabels, subjectCategoryLabels } from "./labels";
 
 export type * from "./types";

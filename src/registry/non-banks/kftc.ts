@@ -1,5 +1,6 @@
-import { defineInstitution } from "../../core/define";
+import { defineInstitution } from "../../define";
 
+/** KFTC itself (code table p.22). It issues no accounts, so it is never detected. */
 export const kftc = defineInstitution({
   id: "kftc",
   code: "099",
@@ -8,5 +9,4 @@ export const kftc = defineInstitution({
   category: "clearing",
   aliases: ["금융결제원", "KFTC"],
   patterns: [],
-  notes: "청산 기관 — customer-facing 계좌 없음",
 });

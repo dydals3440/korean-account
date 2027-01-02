@@ -37,48 +37,36 @@ console.log(`Node ${process.versions.node} · engines ${pkg.engines.node}\n`);
 const esm = await importDist("dist/index.js");
 const cjs = require(`${root}dist/index.cjs`);
 
-check("ESM detectBest", () => {
-  const result = esm.detectBest("110-436-387740");
-  if (result?.institution.id !== "shinhan") throw new Error(`got ${result?.institution.id}`);
-});
+const ACCOUNT = "3333-12-3456789";
 
-check("CJS detectBest", () => {
-  const result = cjs.detectBest("110-436-387740");
-  if (result?.institution.id !== "shinhan") throw new Error(`got ${result?.institution.id}`);
-});
+for (const [format, api] of Object.entries({ ESM: esm, CJS: cjs })) {
+  check(`${format} detects with the full registry`, () => {
+    const best = api.detectBest(ACCOUNT);
+    if (best?.institution.id !== "kakao" || best.confidence !== "high") {
+      throw new Error(`got ${best?.institution.id} ${best?.confidence}`);
+    }
+    if (api.detect("3333", { partial: true })[0]?.institution.id !== "kakao") {
+      throw new Error("partial input");
+    }
+  });
 
-check("ESM/CJS results are equivalent", () => {
-  const a = JSON.stringify(esm.detect("3333-12-3456789"));
-  const b = JSON.stringify(cjs.detect("3333-12-3456789"));
-  if (a !== b) throw new Error("ESM and CJS results differ");
-});
+  check(`${format} detects with a scoped detector`, () => {
+    const detector = api.createDetector([api.kb, api.shinhan]);
+    const best = detector.detectBest("110-123-456789");
+    if (best?.institution.id !== "shinhan") throw new Error(`got ${best?.institution.id}`);
+  });
 
-check("pure helpers load (from the non-registry chunk)", () => {
-  if (esm.normalizeAccount("110-436-387740") !== "110436387740") {
-    throw new Error("normalizeAccount");
-  }
-  if (esm.getInstitution("088")?.nameKo !== "신한은행") throw new Error("getInstitution");
-});
+  check(`${format} looks up, normalizes and formats`, () => {
+    if (api.institutions.length !== 56) throw new Error(`${api.institutions.length} institutions`);
+    if (api.getInstitution("088").nameKo !== "신한은행") throw new Error("getInstitution");
+    if (api.normalizeAccount(ACCOUNT) !== "3333123456789") throw new Error("normalizeAccount");
+    if (api.formatAccount("1101", "XXX-XXX") !== "110-1") throw new Error("formatAccount");
+  });
+}
 
-check("createDetector with custom scoring", () => {
-  const detector = esm.createDetector(esm.institutions, { scoring: { identifierMatch: 6 } });
-  if (detector.detect("110-436-387740").length === 0) throw new Error("empty result");
-});
-
-check("registry barrel integrity", () => {
-  if (esm.institutions.length !== 57) throw new Error(`${esm.institutions.length} !== 57`);
-});
-
-check("scoped detector from institution constants (ESM)", () => {
-  const detector = esm.createDetector([esm.kb, esm.shinhan]);
-  const top = detector.detect("110-436-387740")[0];
-  if (top?.institution.id !== "shinhan") throw new Error(`got ${top?.institution.id}`);
-});
-
-check("scoped detector from institution constants (CJS)", () => {
-  const detector = cjs.createDetector([cjs.kb, cjs.shinhan]);
-  const top = detector.detect("110-436-387740")[0];
-  if (top?.institution.id !== "shinhan") throw new Error(`got ${top?.institution.id}`);
+check("ESM and CJS give the same results", () => {
+  const [a, b] = [esm, cjs].map((api) => JSON.stringify(api.detect(ACCOUNT)));
+  if (a !== b) throw new Error("results differ");
 });
 
 // Each validator peer may only be imported from its own adapter directory.
@@ -119,7 +107,7 @@ const stdCjs = require(`${root}dist/adapters/standard-schema/index.cjs`);
 
 check("standard-schema adapter validates (ESM+CJS)", () => {
   for (const std of [stdEsm, stdCjs]) {
-    const pass = std.accountSchema["~standard"].validate("110-436-387740");
+    const pass = std.accountSchema["~standard"].validate("110-123-456789");
     const failCase = std.accountSchema["~standard"].validate("12345");
     if (pass.issues || !failCase.issues) throw new Error("unexpected validate result");
   }

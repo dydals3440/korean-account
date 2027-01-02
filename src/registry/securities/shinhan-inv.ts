@@ -1,6 +1,7 @@
-import { defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.18; its subject codes 01 and 11 were withdrawn in 2017. */
 export const shinhanInv = defineInstitution({
   id: "shinhan-inv",
   code: "278",
@@ -9,18 +10,5 @@ export const shinhanInv = defineInstitution({
   category: "securities",
   aliases: ["신한투자", "신한투자증권", "신한금융투자"],
   userBaseMillions: 9,
-  successorOf: ["shinhan-fin-invest"],
-  patterns: [
-    {
-      template: patternTemplate("XXX-XX-XXXXXX"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 3, length: 2 },
-      subjects: [
-        defineSubject({ code: "01", category: "ordinary" }),
-        defineSubject({ code: "11", category: "ordinary" }),
-      ],
-      note: "과목 01·11은 2017.09.04 삭제(PDF p.18·20), 과거 계좌 매칭용으로 유지",
-    },
-  ],
+  patterns: [{ template: "XXX-XX-XXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES }],
 });

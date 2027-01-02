@@ -39,7 +39,7 @@ describeAdapterContract<Schema<unknown>>("yup", {
 describe("yup 캐스팅 함정", () => {
   test("숫자 입력은 문자열로 캐스트되지 않는다", () => {
     // Given
-    const input = 1104363877;
+    const input = 1101234567;
 
     // When
     const isValid = accountSchema.isValidSync(input);
@@ -53,17 +53,22 @@ describe("yup 캐스팅 함정", () => {
     const payload = {
       institutionId: "shinhan",
       kind: "new",
-      score: 14,
-      confidence: "high",
-      formatted: "110-436-387740",
-      capabilities: { allowsWithdrawal: true, virtual: false, validatedCheckDigit: null },
+      services: {
+        virtualAccount: false,
+        directDebit: true,
+        directCredit: true,
+        additionalServices: true,
+      },
+      formatted: "110-123-456789",
+      matchedDigits: 3,
+      share: 0.67,
+      confidence: "medium",
     };
 
     // When
     const cast = detectionSchema.cast(payload);
 
     // Then
-    expect(cast).not.toHaveProperty("subject", {});
-    expect(cast.capabilities.services).toBeUndefined();
+    expect(cast.subject).toBeUndefined();
   });
 });

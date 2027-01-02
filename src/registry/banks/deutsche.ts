@@ -1,5 +1,6 @@
-import { cmsServices, defineInstitution, patternTemplate } from "../../core/define";
+import { cmsServices, defineInstitution } from "../../define";
 
+/** KFTC table p.10. */
 export const deutsche = defineInstitution({
   id: "deutsche",
   code: "055",
@@ -10,11 +11,9 @@ export const deutsche = defineInstitution({
   userBaseMillions: 0.01,
   patterns: [
     {
-      template: patternTemplate("XXXXXXXXXX"),
+      template: "XXXXXXXXXX",
       kind: "new",
       services: cmsServices("virtualAccount", "directDebit", "directCredit"),
-      effectiveFrom: "2017-03-20",
-      note: "과목코드 삭제, 일련번호(가상계좌 포함)",
     },
   ],
 });

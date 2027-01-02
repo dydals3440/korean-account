@@ -1,6 +1,7 @@
-import { defineInstitution, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.19; product code 11 is listed only in the change history (p.21). */
 export const wooriInv = defineInstitution({
   id: "woori-inv",
   code: "294",
@@ -9,14 +10,13 @@ export const wooriInv = defineInstitution({
   category: "securities",
   aliases: ["우리투자증권", "우리투자", "한국포스증권"],
   userBaseMillions: 4,
-  successorOf: ["korea-fos-sec"],
   patterns: [
     {
-      template: patternTemplate("XXX-XX-XXXXXX"),
+      template: "XXX-SS-XXXXXX",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 3, length: 2 },
-      effectiveFrom: "2019-12-20",
+      subjects: [{ category: "other", codes: ["11"], label: "통합매매계좌" }],
     },
+    { template: "XXX-XX-XXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
   ],
 });

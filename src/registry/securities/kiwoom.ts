@@ -1,6 +1,7 @@
-import { cmsServices, defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { DEPOSIT_ONLY_SERVICES, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.16. */
 export const kiwoom = defineInstitution({
   id: "kiwoom",
   code: "264",
@@ -11,107 +12,20 @@ export const kiwoom = defineInstitution({
   userBaseMillions: 14,
   patterns: [
     {
-      template: patternTemplate("XXXX-XXXX-XX"),
+      template: "XXXX-XXXX-SS",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 8, length: 2 },
       subjects: [
-        defineSubject({ code: "11", category: "ordinary" }),
-        defineSubject({ code: "21", category: "savings" }),
-        defineSubject({ code: "31", category: "savings" }),
-        defineSubject({ code: "41", category: "savings" }),
-        defineSubject({
-          code: "50",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "51",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "52",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "53",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "54",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "55",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "56",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "57",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "58",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({
-          code: "59",
-          effectiveFrom: "2016-03-28",
-          services: cmsServices("directCredit", "additionalServices"),
-          category: "isa",
-          allowsWithdrawal: false,
-          label: "ISA",
-        }),
-        defineSubject({ code: "61", category: "savings" }),
-        defineSubject({ code: "71", category: "savings" }),
-        defineSubject({ code: "72", category: "savings" }),
-        defineSubject({
-          code: "74",
-          label: "GFD계좌",
-          effectiveFrom: "2018-01-27",
-          category: "savings",
-        }),
-        defineSubject({ code: "98", category: "other" }),
+        { category: "other", codes: ["11", "21", "31", "41", "61", "71", "72", "98"] },
+        { category: "other", codes: ["74"], label: "GFD계좌" },
       ],
     },
-    { template: patternTemplate("XXXXXXXX"), kind: "new", services: REGULAR_ACCOUNT_SERVICES },
+    {
+      template: "XXXX-XXXX-SS",
+      kind: "incoming-only",
+      services: DEPOSIT_ONLY_SERVICES,
+      subjects: [{ category: "isa", codes: ["50~59"] }],
+    },
+    { template: "XXXX-XXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
   ],
 });

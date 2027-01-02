@@ -1,6 +1,7 @@
-import { defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.7. */
 export const busan = defineInstitution({
   id: "busan",
   code: "032",
@@ -11,40 +12,31 @@ export const busan = defineInstitution({
   userBaseMillions: 3.3,
   patterns: [
     {
-      template: patternTemplate("XXX-XX-XXXXXX-X"),
-      kind: "old",
+      template: "SSS-XXXX-XXXX-XX",
+      kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 3, length: 2 },
       subjects: [
-        defineSubject({ code: "01", category: "ordinary" }),
-        defineSubject({ code: "02", category: "savings" }),
-        defineSubject({
-          code: "11",
-          category: "savings",
-          label: "국민주청약 저축예금",
-        }),
-        defineSubject({ code: "12", category: "free-savings" }),
-        defineSubject({ code: "03", category: "household-current" }),
-        defineSubject({ code: "09", category: "current" }),
-        defineSubject({ code: "13", category: "corporate-free" }),
+        { category: "ordinary", codes: ["101"] },
+        { category: "savings", codes: ["102"] },
+        { category: "free-savings", codes: ["112"] },
+        { category: "household-current", codes: ["103"] },
+        { category: "current", codes: ["109"] },
+        { category: "corporate-free", codes: ["113"] },
       ],
     },
     {
-      template: patternTemplate("XXX-XXXX-XXXXX-X"),
-      kind: "new",
+      template: "XXX-SS-XXXXXX-X",
+      kind: "old",
       services: REGULAR_ACCOUNT_SERVICES,
-      identifierPosition: { start: 0, length: 3 },
-      identifiers: ["101", "102", "112", "103", "109", "113"],
-      subjectPosition: { start: 0, length: 3 },
       subjects: [
-        defineSubject({ code: "101", category: "ordinary" }),
-        defineSubject({ code: "102", category: "savings" }),
-        defineSubject({ code: "112", category: "free-savings" }),
-        defineSubject({ code: "103", category: "household-current" }),
-        defineSubject({ code: "109", category: "current" }),
-        defineSubject({ code: "113", category: "corporate-free" }),
+        { category: "ordinary", codes: ["01"] },
+        { category: "savings", codes: ["02"] },
+        { category: "savings", codes: ["11"], label: "국민주청약저축예금" },
+        { category: "free-savings", codes: ["12"] },
+        { category: "household-current", codes: ["03"] },
+        { category: "current", codes: ["09"] },
+        { category: "corporate-free", codes: ["13"] },
       ],
-      effectiveFrom: "2012-01-25",
     },
   ],
 });

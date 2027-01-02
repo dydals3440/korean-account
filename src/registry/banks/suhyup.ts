@@ -1,7 +1,8 @@
-import { cmsServices, defineInstitution, patternTemplate } from "../../core/define";
-import { suhyup11BranchToCoop, suhyup12BranchToCoop, suhyup14BranchToCoop } from "../branch-rules";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES, VIRTUAL_DEPOSIT_SERVICES } from "../service-presets";
+import { SUHYUP_COOP_CODES } from "../suhyup-codes";
 
+/** KFTC table p.3. */
 export const suhyup = defineInstitution({
   id: "suhyup",
   code: "007",
@@ -13,29 +14,22 @@ export const suhyup = defineInstitution({
   userBaseMillions: 1.5,
   patterns: [
     {
-      template: patternTemplate("XXX-XX-XXXXXX"),
-      kind: "old",
-      services: REGULAR_ACCOUNT_SERVICES,
-      branchRule: suhyup11BranchToCoop,
-      validatesCheckDigit: false,
-      note: "수협 분리 이후 과목코드/체크디지트 검증 안함",
-    },
-    {
-      template: patternTemplate("XXX-XXXXXXXXX"),
+      template: "XXX-XXXXXXXXX",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      /** Kept for `extractIdentifier`; p.3 enumerates no codes, so it never scores. */
-      identifierPosition: { start: 0, length: 3 },
-      branchRule: suhyup12BranchToCoop,
-      validatesCheckDigit: false,
-      note: "수협 분리 시행, 체크디지트 검증 안함",
+      conditions: [{ start: 0, noneOf: SUHYUP_COOP_CODES.twelveDigits }],
     },
     {
-      template: patternTemplate("XXX-XXXXXXXXXXX"),
+      template: "XXX-XX-XXXXXX",
+      kind: "old",
+      services: REGULAR_ACCOUNT_SERVICES,
+      conditions: [{ start: 3, noneOf: SUHYUP_COOP_CODES.elevenDigits }],
+    },
+    {
+      template: "XXX-XXXXXXXXXXX",
       kind: "virtual",
-      services: cmsServices("virtualAccount", "directCredit"),
-      branchRule: suhyup14BranchToCoop,
-      validatesCheckDigit: false,
+      services: VIRTUAL_DEPOSIT_SERVICES,
+      conditions: [{ start: 0, noneOf: SUHYUP_COOP_CODES.fourteenDigits }],
     },
   ],
 });

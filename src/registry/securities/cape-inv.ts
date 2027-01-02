@@ -1,6 +1,7 @@
-import { cmsServices, defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { DEPOSIT_ONLY_SERVICES, REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.19; the ISA code 24 is listed only in the change history (p.21). */
 export const capeInv = defineInstitution({
   id: "cape-inv",
   code: "292",
@@ -9,48 +10,21 @@ export const capeInv = defineInstitution({
   category: "securities",
   aliases: ["케이프투자증권", "케이프", "LIG투자증권"],
   userBaseMillions: 0.8,
-  successorOf: ["lig-investment"],
   patterns: [
     {
-      template: patternTemplate("XXX-XX-XXXXXX"),
+      template: "XXX-SS-XXXXXX",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      subjectPosition: { start: 3, length: 2 },
       subjects: [
-        defineSubject({ code: "01", category: "ordinary" }),
-        defineSubject({ code: "11", category: "ordinary" }),
-        defineSubject({
-          code: "24",
-          category: "isa",
-          label: "중개형 ISA",
-          effectiveFrom: "2021-12-27",
-        }),
-        defineSubject({ code: "33", category: "savings" }),
-        defineSubject({ code: "55", category: "savings" }),
-        defineSubject({ code: "75", category: "savings" }),
-        defineSubject({ code: "76", category: "savings" }),
-        defineSubject({ code: "77", category: "savings" }),
-        defineSubject({ code: "78", category: "savings" }),
-        defineSubject({ code: "88", category: "savings" }),
+        { category: "other", codes: ["01", "11", "33", "55", "75", "76", "77", "78", "88"] },
+        { category: "isa", codes: ["24"], label: "중개형 ISA" },
       ],
     },
     {
-      template: patternTemplate("XXX-XX-XXXXXX-XXX"),
-      kind: "new",
-      services: cmsServices("directCredit", "additionalServices"),
-      subjectPosition: { start: 3, length: 2 },
-      subjects: [
-        defineSubject({
-          code: "87",
-          category: "savings",
-          allowsWithdrawal: false,
-        }),
-        defineSubject({
-          code: "88",
-          category: "savings",
-          allowsWithdrawal: false,
-        }),
-      ],
+      template: "XXX-SS-XXXXXX-XXX",
+      kind: "incoming-only",
+      services: DEPOSIT_ONLY_SERVICES,
+      subjects: [{ category: "other", codes: ["87", "88"] }],
     },
   ],
 });

@@ -4,7 +4,7 @@
       - any-glob-to-any-file: ["src/registry/**"]
 "area: core":
   - changed-files:
-      - any-glob-to-any-file: ["src/core/**", "src/builtin/**"]
+      - any-glob-to-any-file: ["src/account/**", "src/define/**", "src/detection/**"]
 "area: adapters":
   - changed-files:
       - any-glob-to-any-file: ["src/adapters/**"]
@@ -46,7 +46,6 @@
           [
             "README.md",
             "README.en.md",
-            "DOCS.md",
             "docs/**",
             "CHANGELOG.md",
             "CONTRIBUTING.md",

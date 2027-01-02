@@ -34,56 +34,56 @@ pnpm check   # typecheck + lint + test
 
 ### `pnpm check:consumer`
 
-`pnpm build` 후에 실행합니다. `pnpm pack`으로 만든 tarball을 임시 프로젝트에 설치하고, 비교 기준 버전 **0.5.3**을 `korean-account-baseline`이라는 npm 별칭으로 함께 설치해 비교합니다.
+`pnpm build` 후에 실행합니다. `pnpm pack`으로 만든 tarball을 임시 프로젝트에 설치해 확인합니다.
 
-- **peer 조합**: peer 없음, zod 3.23.0·^3·4.0.0·^4, valibot 1.0.0·^1, yup 1.4.0·^1, arktype 2.1.0·^2. 각 peer의 하한과 최신 버전에서 따로 검사합니다. `pnpm check:consumer zod@^4`처럼 인자로 조합 하나만 고를 수 있습니다.
-- **런타임**: ESM·CJS 모두에서 0.5.3의 export가 빠지지 않았는지, 기관 ID 목록이 같은지, 대표 입력 5건의 후보 전송값과 1순위가 같은지, `1002-123-456789`는 새마을금고가 빠지고 우리은행의 `ambiguous`만 `false`로 바뀌는지, 어댑터의 통과·거부가 0.5.3과 같은지, `exports`·`engines`·peer 설정이 같은지, 런타임 의존성이 0개이고 다른 peer를 요구하지 않는지 확인합니다.
-- **타입**: 새 선언이 0.5.3 자리에 그대로 들어가는지를 Node16·NodeNext·Bundler 해석에서 검사합니다. 같은 버전의 타입이 하나로 합쳐지지 않도록 런타임 검사 후 임시 기준 패키지의 버전만 구분합니다. `searchInstitutions`는 기관 분류별로 타입을 비교합니다. 각 어댑터의 추론 타입(`z.infer`, `v.InferOutput`, `InferType`, `.infer`, `StandardSchemaV1.InferOutput`)이 기대한 `string`·`InstitutionId`·`DetectionPayload<…>`인지 peer 버전별로 확인합니다.
-- **환경 변수**: `CONSUMER_TYPESCRIPT=5.1.6`으로 소비자 TypeScript 버전을, `CONSUMER_RUNTIME_ONLY=true`로 런타임 검사만 실행합니다. TypeScript 5.1.6에서는 기본으로 ArkType 두 조합(`arktype@2.1.0`, `arktype@^2`)만 검사합니다. 이 버전에서 ESM 타입 해석을 확인하려는 용도이며, 모든 peer의 최소 TypeScript 호환 검사가 아닙니다.
-- **패키지 메타데이터**: `exports`·`typesVersions`·`engines`·`peerDependencies`·`peerDependenciesMeta`·`sideEffects`는 0.5.3의 항목이 모두 그대로 남아 있어야 합니다. 새 서브패스나 optional peer처럼 항목을 **추가**하는 것은 허용하고, 기존 항목을 바꾸거나 지우면 실패합니다.
+- **peer 조합**: peer 없음, zod 3.23.0·^3·4.0.0·^4, valibot 1.0.0·^1, yup 1.4.0·^1, arktype 2.1.0·^2. `pnpm check:consumer zod@^4`처럼 인자로 하나만 고를 수 있습니다.
+- **런타임**: ESM과 CJS에서 탐지가 되는지, 어댑터가 `toDetectionPayload`의 결과를 통과시키고 잘못된 값을 거부하는지, 런타임 의존성이 없는지 봅니다.
+- **타입**: Node16·NodeNext·Bundler 해석에서 컴파일되는지, 어댑터의 추론 타입이 맞는지 봅니다.
+- **호환성**: 기준 버전 **1.0.0**이 npm에 있으면 함께 설치해 export, 기관 ID, 타입, `package.json`의 `exports`·`engines`·peer 설정이 그대로인지 비교합니다. 더하는 것은 괜찮고, 없애거나 바꾸면 실패합니다.
+- **환경 변수**: `CONSUMER_TYPESCRIPT=5.1.6`으로 TypeScript 버전을, `CONSUMER_RUNTIME_ONLY=true`로 런타임 검사만 실행합니다. TypeScript 5.1.6에서는 ArkType 두 조합만 검사합니다.
 
-## 폴더 구조와 계층 규칙
+## 폴더 구조
 
 ```text
 src/
-├── types/           공개 타입 (런타임 코드 없음)
-├── constants.ts     ACCOUNT_KINDS 등 리터럴 배열
-├── core/
-│   ├── account/     normalizeAccount · formatAccount · extract*
-│   ├── define/      define* · patternTemplate · cmsServices
-│   ├── detector/    createDetector, 채점·분기·정렬·capability
-│   ├── lookup/      기관·패턴 조회 헬퍼
-│   └── labels.ts    한국어 라벨
-├── registry/        기관 데이터: banks/ · non-banks/ · securities/ (기관당 1파일), branch-rules.ts, institution-ids.ts
-├── builtin/         내장 레지스트리에 묶인 detect · detectBest · getInstitution · searchInstitutions · pickPattern
-├── adapters/        contract.ts(공통 규칙·메시지) + <lib>/schema.ts
-├── deprecated.ts    1.0에서 제거할 별칭
-└── index.ts         루트 공개 export
+├── account/      normalizeAccount · formatAccount
+├── define/       defineInstitution · cmsServices
+├── registry/     기관 데이터 (banks/ · non-banks/ · securities/, 기관당 1파일) · getInstitution
+│   └── kftc/     금융결제원 표 전사본, 등록 데이터와의 대조 테스트, docs/institutions.md 생성
+├── detection/    detect · detectBest · createDetector · toDetectionPayload
+│   └── _internal/  형식 풀이, 숫자 비교, 비중과 신뢰도 계산
+├── adapters/     contract.ts(공통 규칙·문구) + <라이브러리>/
+├── types/        공개 타입
+├── constants.ts  ACCOUNT_KINDS 등 허용 값
+├── labels.ts     한글 이름표
+└── index.ts      공개 export
 ```
 
-의존 방향은 `types ← constants ← core ← registry ← builtin ← index`입니다. 화살표 왼쪽 계층은 오른쪽 계층을 import하지 않습니다.
+`_internal` 안의 파일은 그 폴더에서만 씁니다. 문서의 `docs/reference/`도 같은 폴더 이름을 씁니다.
 
-| 계층                                | import할 수 있는 것                             |
-| ----------------------------------- | ----------------------------------------------- |
-| `src/types/`, `src/constants.ts`    | 서로만                                          |
-| `src/core/`                         | types, constants. 레지스트리를 모르는 순수 엔진 |
-| `src/registry/`                     | types, constants, `core/define`만               |
-| `src/builtin/`                      | types, constants, core, registry                |
-| `src/adapters/`                     | types, constants, `registry/institution-ids`만  |
-| `src/deprecated.ts`, `src/index.ts` | 모두                                            |
+계층마다 import할 수 있는 것이 정해져 있습니다. [`oxlint.config.ts`](./oxlint.config.ts)가 검사하므로 어기면 `pnpm lint`가 실패합니다.
 
-이 규칙은 [`oxlint.config.ts`](./oxlint.config.ts)의 `no-restricted-imports` override와 `import/no-cycle`이 강제하므로 `pnpm lint`가 위반을 잡습니다. 어댑터가 레지스트리 데이터를 import하지 않아야 어댑터 번들과 선언에 기관 데이터가 섞이지 않습니다.
+| 계층                                              | import할 수 있는 것                              |
+| ------------------------------------------------- | ------------------------------------------------ |
+| `types/`, `constants.ts`, `labels.ts`             | 서로만                                           |
+| `account/`, `define/`                             | 타입                                             |
+| `registry/`                                       | 타입, `define/`                                  |
+| `detection/`                                      | 타입, `labels.ts`, `account/`                    |
+| `detection/detect.ts`, `detection/detect-best.ts` | 위에 더해 `registry/`                            |
+| `adapters/`                                       | 타입, `constants.ts`, `registry/institution-ids` |
+
+탐지기가 기관 데이터를 import하지 않아야 `createDetector([kb])`의 번들에 다른 기관이 섞이지 않습니다.
 
 ## 코드 규칙
 
 - **파일**: kebab-case(`unicorn/filename-case`). 파일 하나에 주요 export 하나를 두고 파일 이름을 그 export에 맞춥니다(`create-detector.ts` → `createDetector`).
-- **이름**: 함수는 역할을 드러내는 동사로 시작합니다. `create*`(새 객체·함수 생성), `define*`(타입을 붙여 그대로 반환), `get*`(키로 조회, 없으면 `null`), `find*`(조건으로 검색, 없으면 `null`), `is*`(boolean), `to*`(변환). 제네릭은 `TInstitution`·`TId`처럼 `T` 접두어와 의미 있는 이름을 씁니다. 복잡한 조건과 매직 넘버는 이름을 붙인 상수로 뺍니다.
+- **이름**: 함수는 역할을 드러내는 동사로 시작합니다. `create*`(새 객체·함수 생성), `define*`(타입을 붙여 그대로 반환), `get*`(키로 조회, 없으면 `null`), `find*`(조건으로 검색), `is*`·`has*`(boolean), `to*`(변환). 제네릭은 `TInstitution`·`TId`처럼 `T` 접두어와 의미 있는 이름을 씁니다. 복잡한 조건과 매직 넘버는 이름을 붙인 상수로 뺍니다.
 - **함수**: 순수 함수로 작성하고 숨은 부수 효과를 두지 않습니다. 입력을 바꾸지 않습니다(`no-param-reassign`). 같은 종류의 함수는 같은 모양을 반환합니다.
 - **타입**: export에는 반환 타입을 명시합니다(`explicit-module-boundary-types`). 객체 모양은 `interface`, 타입 import는 `import type`을 씁니다. `any`, non-null 단언(`!`), 불필요한 `as`를 쓰지 않습니다. 공개 타입의 필드는 `readonly`입니다.
-- **없음 규칙**: 값 하나를 찾지 못하면 `null`, 목록이 비면 빈 배열, 결과의 선택 필드는 키를 생략, 판단할 수 없는 capability는 `null`입니다. 옵션·정의의 선택 필드는 `?: T | undefined`로 선언하고 `undefined`는 기본값으로 처리합니다.
+- **없음 규칙**: 값 하나를 찾지 못하면 `null`, 목록이 비면 빈 배열, 결과의 선택 필드는 키를 생략합니다. 옵션·정의의 선택 필드는 `?: T | undefined`로 선언하고 `undefined`는 기본값으로 처리합니다.
 - **오류**: 잘못된 옵션은 `RangeError`, 잘못된 형식의 정의는 `TypeError`를 던집니다. 메시지는 `korean-account: <대상> <조건> (received <값>)` 형식입니다(예: `korean-account: limit must be a non-negative integer or Infinity (received -1)`). 사용자 입력 문자열은 오류가 아니라 빈 결과로 처리합니다.
 - **런타임**: 런타임 의존성은 0개입니다. optional peer는 `src/adapters/<lib>/`에서만 import합니다. `node:` 모듈과 DOM API는 쓰지 않습니다(`platform: "neutral"`).
-- **번들 크기**: `.size-limit.json` 예산을 지킵니다. 레지스트리에서 반복되는 값은 `cms-service-presets.ts`처럼 공유 상수로 뺍니다.
+- **번들 크기**: `.size-limit.json` 예산을 지킵니다. 레지스트리에서 반복되는 값은 `service-presets.ts`처럼 공유 상수로 뺍니다.
 - **주석**: 코드 안의 설명 주석은 "왜"가 필요한 곳에만 짧게 둡니다. 변경 이력은 주석이 아니라 changeset과 커밋에 남깁니다.
 
 ### 공개 JSDoc
@@ -98,53 +98,55 @@ src/
 
 ```ts
 /**
- * Returns the top-ranked candidate from {@link detect}, or `null` when nothing matches.
+ * Returns the first candidate of {@link detect}, or `null` when no format fits.
  *
- * The top candidate is a hint, not proof that the account exists. Check `ambiguous` and
- * `confidence` before relying on it.
+ * Preselect it only when `confidence` is `"high"`; otherwise let the user choose.
  *
- * @param input - Account number as entered; hyphens, spaces and full-width digits are accepted.
- * @param options - Same as {@link detect}.
- * @returns The best candidate, or `null` when the input has no digits or nothing matches.
- * @throws {RangeError} When `options.limit` or `options.minScore` is invalid.
+ * @param input - Account number as typed or pasted.
+ * @param options - Same as {@link detect}, without `limit`.
+ * @returns The best candidate, or `null`.
  * @example
  * detectBest("3333-12-3456789")?.institution.id; // => "kakao"
- * @see {@link detect} for every candidate.
+ * @see {@link detect} to list the alternatives.
  */
 ```
 
 ## 테스트 규칙
 
-- 테스트는 대상 파일 옆에 `*.spec.ts`로 둡니다. 한 모듈의 테스트가 길면 관심사별로 나눕니다(`create-detector.scoring.spec.ts`, `create-detector.routing.spec.ts`).
-- 타입 테스트는 `*.types.spec.ts`에 `expectTypeOf`로 씁니다. 공유 데이터는 `*.fixtures.ts`, 벤치마크는 `*.bench.ts`입니다.
+- 테스트는 대상 파일 옆에 `*.spec.ts`로 둡니다. 타입 테스트는 `*.types.spec.ts`, 공유 데이터는 `*.fixtures.ts`, 벤치마크는 `*.bench.ts`입니다.
+- 사용자가 볼 수 있는 동작을 검사합니다. 내부 함수는 공개 함수로 검사합니다.
 - 제목은 한국어로 동작을 설명하고, 본문은 `// Given` · `// When` · `// Then`으로 나눕니다. 표 형태의 사례는 `test.each`를 씁니다.
+- 계좌번호는 지어냅니다. 표가 정한 숫자만 채우고 나머지는 0으로 두면 다른 기관과 우연히 겹치지 않습니다.
 
 ```ts
-test("근거 없는 후보는 점수와 관계없이 low 다", () => {
+test("과목 코드 028 은 마지막 자리인 계좌구분으로 나눈다", () => {
   // Given
-  const input = "000000000000";
+  const input = "028-0000-0000-03";
 
   // When
-  const result = detectBest(input);
+  const best = detectBest(input);
 
   // Then
-  expect(result?.confidence).toBe("low");
+  expect(best?.institution.id).toBe("nh-coop");
 });
 ```
 
-- 다섯 어댑터는 [`src/adapters/contract.fixtures.ts`](./src/adapters/contract.fixtures.ts)의 `describeAdapterContract`로 같은 통과·거부·메시지 표를 실행합니다. 어댑터 동작을 바꾸면 이 표를 먼저 고칩니다.
-- 문서의 주장도 테스트합니다. `src/readme-examples.spec.ts`는 README 예제의 결과를, `src/registry-doc.spec.ts`는 `docs/registry.md`의 기관 행을, `src/registry/source-audit.spec.ts`는 PDF에서 독립적으로 옮긴 기대값을 고정합니다.
-- 평가 지표(`src/builtin/evaluation.spec.ts`)와 커버리지 임계값은 래칫입니다. 낮추지 말고, 개선되면 올립니다.
+- 다섯 어댑터는 [`src/adapters/contract.fixtures.ts`](./src/adapters/contract.fixtures.ts)의 `describeAdapterContract`로 같은 표를 실행합니다. 어댑터 동작을 바꾸면 이 표를 먼저 고칩니다.
+- 문서와 JSDoc의 예제는 `src/docs-examples.spec.ts`가 실제로 실행해 `// =>` 뒤의 값과 비교합니다.
+- 평가 지표(`src/detection/evaluation.spec.ts`)와 커버리지 임계값은 낮추지 않습니다. 좋아지면 올립니다.
 
-## 기관 추가·수정 절차
+## 금융결제원 표가 바뀌면
 
-PDF에 나열되지 않은 접두어·운영 코드는 내장 레지스트리가 아니라 [애플리케이션 보강](./docs/customization.md#책임-경계)으로 다룹니다.
+등록 데이터는 [전사본](./src/registry/kftc)과 코드 하나까지 같아야 합니다. 전사본을 먼저 고치면 테스트가 고쳐야 할 기관을 알려 줍니다.
 
-1. **근거 인용**: [금융결제원 CMS 자료](https://www.cmsedi.or.kr/cms/board/workdata/cms)의 판본·페이지·표 행을 이슈나 PR에 적습니다. 기대값은 현재 코드에서 만들지 말고 원문에서 독립적으로 읽습니다.
-2. **레지스트리**: `src/registry/<banks|non-banks|securities>/<id>.ts`를 고칩니다(기관당 1파일). 패턴 위에 `/** p.N … */`로 쪽수를 남기고, 서비스 열은 `cmsServices`로 옮깁니다. 새 기관이면 분류의 `index.ts`, `src/registry/institution-ids.ts`(같은 순서, `institution-ids.types.spec.ts`가 검사), export 스냅샷(`src/__snapshots__/index.spec.ts.snap`)도 갱신합니다.
-3. **회귀 테스트**: `src/registry/source-audit.fixtures.ts`에 원문 기대값을, `src/builtin/detect.fixtures.ts`에 대표 입력을 추가하고, 결과가 바뀌는 입력마다 통과·거부 사례를 씁니다. 실제 계좌번호 대신 합성 번호를 씁니다.
-4. **문서**: `docs/registry.md`의 표와 `docs/source-audit.md`의 판독 근거·호환 예외·미확인 항목을 갱신합니다.
-5. **changeset**: 관측 결과(후보·점수·capability)가 바뀌면 0.x 동안은 minor changeset과 `docs/migration.md` 항목을 함께 씁니다.
+1. [CMS 자료실](https://www.cmsedi.or.kr/cms/board/workdata/cms)에서 새 PDF를 받아 `kftc-table.fixtures.ts`의 `KFTC_EDITION`(기준일, 주소, SHA-256)을 바꿉니다.
+2. `account-formats.jsonl`과 `participants.jsonl`에서 바뀐 행을 인쇄된 그대로 고칩니다. 오타와 기호도 그대로 둡니다.
+3. `pnpm vitest run src/registry`를 실행합니다. 처음 보는 문구가 있으면 오류가 나므로 `kftc-reading.fixtures.ts`에 읽는 법을 적습니다.
+4. 차이가 없어질 때까지 `src/registry/<banks|non-banks|securities>/<id>.ts`를 고칩니다. 새 기관이면 분류의 `index.ts`와 `institution-ids.ts`에도 더합니다.
+5. `pnpm vitest run src/registry -u`로 `docs/institutions.md`를 다시 만들고, [데이터 출처](./docs/data-source.md)의 기준일을 바꿉니다.
+6. 결과가 바뀌는 번호가 있으면 `src/detection/detect.spec.ts`에 사례를 더하고 changeset에 적습니다.
+
+표에 없는 코드는 [기관 추가하고 바꾸기](./docs/customization.md)로 직접 더하도록 안내합니다. 널리 쓰이고 공개된 근거가 있으면 `kftc-registry.spec.ts`의 `ADDITIONS`에 출처와 함께 더할 수 있습니다.
 
 ## 검증 어댑터 추가
 
@@ -153,7 +155,7 @@ PDF에 나열되지 않은 접두어·운영 코드는 내장 레지스트리가
 1. **구현**: `src/adapters/<lib>/{schema,index}.ts`. 가장 가까운 기존 어댑터를 따르고, 모든 export에 그 라이브러리의 안정된 공개 타입을 명시합니다(선언에 내부 제네릭이 새지 않게).
 2. **계약 테스트**: `schema.spec.ts`에서 `describeAdapterContract("<lib>", { schemas, createAccountSchema, createInstitutionIdSchema, createDetectionSchema, firstIssue })`를 호출합니다.
 3. **배선**: `package.json`의 `exports`·`typesVersions`·optional peer, `tsdown.config.ts` 엔트리 2곳, `.size-limit.json` 예산, `ci.yml`의 `adapter-compat` 행(하한·최신), `scripts/check-consumer.mjs`의 `ALL_PEER_CASES`(하한·최신)와 `INFERENCE_CHECKS`.
-4. **호환 검사**: `pnpm check:consumer <lib>@<하한>`과 `<lib>@<최신>`을 실행합니다. 기준 버전(0.5.3)에 없는 서브패스는 drop-in 비교에서 자동으로 빠지고, `package.json` 메타데이터는 추가만 했다면 통과합니다.
+4. **호환 검사**: `pnpm check:consumer <lib>@<하한>`과 `<lib>@<최신>`을 실행합니다. `package.json` 메타데이터는 추가만 했다면 통과합니다.
 
 ## 이슈·PR·커밋
 
@@ -184,10 +186,10 @@ PR마다 제목·changeset 규칙은 같습니다. 스택이 필요 없는 작�
 
 ## 문서
 
-- 상세 문서는 [`docs/`](./docs/README.md)에, 이미지는 `docs/assets/`에 둡니다.
-- npm에 포함되는 `README.md`·`README.en.md`는 저장소 파일을 절대 GitHub URL로 연결합니다(`pnpm check:package`가 검사). 그 밖의 문서는 상대 링크를 씁니다.
-- [`DOCS.md`](./DOCS.md)는 예전 앵커를 새 위치로 잇는 안내 파일입니다. 그 파일이 가리키는 제목을 바꾸면 링크도 함께 고칩니다.
-- 문서의 예제 결과는 `pnpm build` 후 `dist`로 실행해 확인한 값만 적습니다.
+- 함수마다 `docs/reference/<폴더>/<함수>.md` 한 쪽을 둡니다. 한 줄 설명, 시그니처, 사용법, 파라미터, 반환 값, 에러 순서로 씁니다.
+- `README.md`와 `README.en.md`는 npm에도 실리므로 저장소 파일을 절대 GitHub URL로 연결합니다(`pnpm check:package`가 검사). 그 밖의 문서는 상대 링크를 씁니다.
+- 실행할 수 있는 예제는 `ts` 코드 블록으로 쓰고, 결과는 `// => 값`으로 적습니다.
+- `docs/institutions.md`는 직접 고치지 않습니다.
 
 ## 릴리스
 
@@ -199,10 +201,10 @@ PR마다 제목·changeset 규칙은 같습니다. 스택이 필요 없는 작�
 
 ## English summary
 
-- **Toolchain**: Node.js 26.15.1 (`.nvmrc`) and pnpm 12.31.0 (`packageManager`) for development; the published library supports Node.js 22.12+. Run `pnpm install` then `pnpm check`.
-- **Checks**: `pnpm build && pnpm check:dist` for the package; `pnpm check:consumer` installs the packed tarball next to 0.5.3 with every peer at its floor and latest version, and checks exports, top candidates, adapter behaviour, drop-in types and inferred adapter types.
-- **Layers**: `types ← constants ← core ← registry (core/define only) ← builtin ← index`; adapters import only types, constants and `registry/institution-ids`. Enforced by oxlint (`no-restricted-imports`, `import/no-cycle`).
-- **Code**: kebab-case files with one main export; `create*/define*/get*/find*/is*/to*` verbs; `T*` generics; pure functions with explicit return types; `null` for "not found", empty arrays for empty lists, omitted optional result fields, `undefined` options mean the default; errors read `korean-account: <subject> <condition> (received <value>)`. Public exports carry English JSDoc with verified examples.
-- **Tests**: colocated `*.spec.ts` with Korean titles and `// Given` / `// When` / `// Then`; type tests in `*.types.spec.ts`; adapters share `src/adapters/contract.fixtures.ts`.
-- **Registry changes**: cite the KFTC PDF page, edit `src/registry/<category>/<id>.ts`, add regression tests, update `docs/registry.md` and `docs/source-audit.md`.
-- **PRs**: Conventional Commits titles with Korean descriptions, a changeset for user-visible changes, and `gh stack` for stacked PRs.
+- **Toolchain**: Node.js 26.15.1 (`.nvmrc`) and pnpm 12.31.0 (`packageManager`) for development; the published library supports Node.js 22.12+. Run `pnpm install`, then `pnpm check`.
+- **Checks**: `pnpm build && pnpm check:dist` for the package; `pnpm check:consumer` installs the packed tarball with every peer at its floor and latest version and, once 1.0.0 is on npm, checks that it is a drop-in replacement.
+- **Layers**: `types`, `constants` and `labels` at the bottom; `account` and `define` know only types; `registry` adds `define`; `detection` never imports the registry except in `detect.ts` and `detect-best.ts`; adapters import only types, constants and `registry/institution-ids`. Enforced by oxlint.
+- **Code**: kebab-case files with one main export; `create*/define*/get*/is*/to*` verbs; `T*` generics; pure functions with explicit return types; `null` for "not found", empty arrays for empty lists, omitted optional result fields. Errors read `korean-account: <subject> <condition> (received <value>)`. Public exports carry English JSDoc.
+- **Tests**: colocated `*.spec.ts` with Korean titles and `// Given` / `// When` / `// Then`. Every `// =>` in the docs and JSDoc is executed.
+- **Registry changes**: update the transcription in `src/registry/kftc` first; the tests then name the institutions to fix. Use made-up account numbers only.
+- **PRs**: Conventional Commits titles with Korean descriptions, and a changeset for user-visible changes.

@@ -1,7 +1,7 @@
-import { cmsServices, defineInstitution, patternTemplate } from "../../core/define";
-import { kbank10First9, kbank14First79 } from "../branch-rules";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { cmsServices, defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES, VIRTUAL_DEPOSIT_SERVICES } from "../service-presets";
 
+/** KFTC table p.13. */
 export const kbank = defineInstitution({
   id: "kbank",
   code: "089",
@@ -11,31 +11,20 @@ export const kbank = defineInstitution({
   aliases: ["K뱅크", "케이뱅크", "Kbank"],
   userBaseMillions: 15,
   patterns: [
+    { template: "XXX-XXX-XXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
     {
-      template: patternTemplate("XXX-XXX-XXXXXX"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-      note: "개인/법인 실계좌 (3-3-6)",
-    },
-    {
-      template: patternTemplate("X-XXXXXXXXX"),
+      template: "X-XXXXXXXXX",
       kind: "incoming-only",
       services: cmsServices("virtualAccount"),
-      identifierPosition: { start: 0, length: 1 },
-      identifiers: ["9"],
-      branchRule: kbank10First9,
-      note: "비대면 실명인증 시 입금전용",
+      conditions: [{ start: 0, oneOf: ["9"] }],
     },
+    { template: "XX-XXX-XXXX-XXXX", kind: "incoming-only", services: VIRTUAL_DEPOSIT_SERVICES },
     {
-      template: patternTemplate("XX-XXX-XXXX-XXXX"),
-      kind: "incoming-only",
-      services: cmsServices("virtualAccount", "directCredit"),
-    },
-    {
-      template: patternTemplate("XXX-XXXX-XXX-XXXX"),
+      template: "XXX-XXXX-XXX-XXXX",
       kind: "virtual",
       services: cmsServices("virtualAccount"),
-      branchRule: kbank14First79,
+      conditions: [{ start: 0, oneOf: ["7", "9"] }],
     },
+    { template: "XXX-XXXX-XXX-XXXX", kind: "virtual", services: cmsServices("virtualAccount") },
   ],
 });

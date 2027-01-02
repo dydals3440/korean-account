@@ -1,6 +1,7 @@
-import { defineInstitution, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.18. */
 export const eugeneInv = defineInstitution({
   id: "eugene-inv",
   code: "280",
@@ -9,12 +10,5 @@ export const eugeneInv = defineInstitution({
   category: "securities",
   aliases: ["유진투자", "유진투자증권"],
   userBaseMillions: 2.2,
-  patterns: [
-    {
-      template: patternTemplate("XXXXXXXXXXX"),
-      kind: "new",
-      services: REGULAR_ACCOUNT_SERVICES,
-      effectiveFrom: "2014-04-07",
-    },
-  ],
+  patterns: [{ template: "XXXXXXXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES }],
 });

@@ -2,12 +2,12 @@
 
 ## 지원 버전
 
-1.0.0 이전에는 **최신 마이너 버전**에만 보안 패치를 제공합니다. 최신 버전은 `npm view korean-account version` 또는 [npm](https://www.npmjs.com/package/korean-account)에서 확인할 수 있습니다.
+**최신 메이저의 최신 버전**에 보안 패치를 제공합니다. 최신 버전은 `npm view korean-account version` 또는 [npm](https://www.npmjs.com/package/korean-account)에서 확인할 수 있습니다.
 
-| 버전                  | 보안 패치 |
-| --------------------- | --------- |
-| 최신 마이너 (`0.x.y`) | ✅        |
-| 이전 마이너           | ❌        |
+| 버전          | 보안 패치 |
+| ------------- | --------- |
+| 1.x 최신 버전 | ✅        |
+| 0.x           | ❌        |
 
 ## 취약점 신고
 

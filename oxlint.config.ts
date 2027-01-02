@@ -30,27 +30,20 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ["src/types/**", "src/constants.ts"],
+      files: ["src/types/**", "src/constants.ts", "src/labels.ts"],
       rules: {
         "no-restricted-imports": restrictImports(
-          [
-            "**/core",
-            "**/core/**",
-            "**/registry",
-            "**/registry/**",
-            "**/builtin/**",
-            "**/adapters/**",
-          ],
-          "types and constants import nothing but each other",
+          ["**/account/**", "**/define/**", "**/detection/**", "**/registry/**", "**/adapters/**"],
+          "types, constants and labels import nothing but each other",
         ),
       },
     },
     {
-      files: ["src/core/**"],
+      files: ["src/account/**", "src/define/**"],
       rules: {
         "no-restricted-imports": restrictImports(
-          ["**/registry", "**/registry/**", "**/builtin/**", "**/adapters/**", "**/deprecated"],
-          "core works on any institution list and never imports the registry",
+          ["**/detection/**", "**/registry", "**/registry/**", "**/adapters/**"],
+          "account and define are leaves that only know the types",
         ),
       },
     },
@@ -58,24 +51,23 @@ export default defineConfig({
       files: ["src/registry/**"],
       rules: {
         "no-restricted-imports": restrictImports(
-          [
-            "**/builtin/**",
-            "**/adapters/**",
-            "**/core/account/**",
-            "**/core/detector/**",
-            "**/core/lookup/**",
-            "**/core/labels",
-          ],
-          "registry data imports only core/define",
+          ["**/account/**", "**/detection/**", "**/adapters/**", "**/labels"],
+          "registry data imports only define",
         ),
       },
     },
     {
-      files: ["src/builtin/**"],
+      // Only the built-in detector is bound to the registry, so `createDetector` stays small.
+      files: ["src/detection/**"],
+      excludeFiles: [
+        "src/detection/detect.ts",
+        "src/detection/detect-best.ts",
+        "src/detection/_internal/builtin-detector.ts",
+      ],
       rules: {
         "no-restricted-imports": restrictImports(
-          ["**/adapters/**"],
-          "builtin never imports adapters",
+          ["**/registry", "**/registry/**", "**/adapters/**"],
+          "the detector works on any institution list and never imports the registry",
         ),
       },
     },
@@ -84,9 +76,9 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": restrictImports(
           [
-            "**/core/**",
-            "**/builtin/**",
-            "**/deprecated",
+            "**/account/**",
+            "**/define/**",
+            "**/detection/**",
             "**/registry",
             "**/registry/*",
             "!**/registry/institution-ids",

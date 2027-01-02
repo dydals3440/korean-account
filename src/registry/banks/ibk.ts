@@ -1,6 +1,16 @@
-import { cmsServices, defineInstitution, defineSubject, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { cmsServices, defineInstitution } from "../../define";
+import type { SubjectGroup } from "../../types";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+const SUBJECTS: readonly SubjectGroup[] = [
+  { category: "ordinary", codes: ["01"] },
+  { category: "savings", codes: ["02", "03", "13"] },
+  { category: "household-current", codes: ["07"] },
+  { category: "current", codes: ["06"] },
+  { category: "corporate-free", codes: ["04"] },
+];
+
+/** KFTC table p.1. */
 export const ibk = defineInstitution({
   id: "ibk",
   code: "003",
@@ -12,48 +22,18 @@ export const ibk = defineInstitution({
   userBaseMillions: 8,
   patterns: [
     {
-      template: patternTemplate("XXXXXXXX-XX"),
-      kind: "lifetime",
-      services: cmsServices(),
-      note: "평생계좌, 자동이체 신규등록 중단(2012.11.12), 기존 계좌는 유지",
-    },
-    {
-      template: patternTemplate("XXX-XXXXXXXX"),
-      kind: "lifetime",
-      services: cmsServices(),
-      note: "평생계좌, 자동이체 신규등록 중단(2012.11.12), 기존 계좌는 유지",
-    },
-    {
-      template: patternTemplate("XXX-XX-XXXXXX-X"),
-      kind: "old",
-      services: cmsServices("directDebit", "directCredit"),
-      subjectPosition: { start: 3, length: 2 },
-      subjects: [
-        defineSubject({ code: "01", category: "ordinary" }),
-        defineSubject({ code: "02", category: "savings" }),
-        defineSubject({ code: "03", category: "savings" }),
-        defineSubject({ code: "13", category: "savings" }),
-        defineSubject({ code: "07", category: "household-current" }),
-        defineSubject({ code: "06", category: "current" }),
-        defineSubject({ code: "04", category: "corporate-free" }),
-      ],
-    },
-    {
-      template: patternTemplate("XXX-XXXXXX-XX-XX-X"),
+      template: "XXX-XXXXXX-SS-XX-X",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      identifierPosition: { start: 9, length: 2 },
-      identifiers: ["01", "02", "03", "04", "06", "07", "13"],
-      subjectPosition: { start: 9, length: 2 },
-      subjects: [
-        defineSubject({ code: "01", category: "ordinary" }),
-        defineSubject({ code: "02", category: "savings" }),
-        defineSubject({ code: "03", category: "savings" }),
-        defineSubject({ code: "13", category: "savings" }),
-        defineSubject({ code: "07", category: "household-current" }),
-        defineSubject({ code: "06", category: "current" }),
-        defineSubject({ code: "04", category: "corporate-free" }),
-      ],
+      subjects: SUBJECTS,
     },
+    {
+      template: "XXX-SS-XXXXXX-X",
+      kind: "old",
+      services: cmsServices("directDebit", "directCredit"),
+      subjects: SUBJECTS,
+    },
+    { template: "XXXXXXXX-XX", kind: "lifetime", services: cmsServices() },
+    { template: "XXX-XXXXXXXX", kind: "lifetime", services: cmsServices() },
   ],
 });

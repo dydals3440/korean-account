@@ -1,7 +1,8 @@
-import { defineInstitution, patternTemplate } from "../../core/define";
-import { suhyupCoop12BranchToBank } from "../branch-rules";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES, VIRTUAL_DEPOSIT_SERVICES } from "../service-presets";
+import { SUHYUP_COOP_CODES } from "../suhyup-codes";
 
+/** KFTC table p.3. */
 export const suhyupCoop = defineInstitution({
   id: "suhyup-coop",
   code: "030",
@@ -10,17 +11,25 @@ export const suhyupCoop = defineInstitution({
   nameEn: "Suhyup Central",
   category: "non-bank",
   aliases: ["수협중앙회", "단위수협"],
-  priority: 25,
+  userBaseMillions: 1.5,
   patterns: [
     {
-      template: patternTemplate("X-XXXXXXXXXXX"),
+      template: "X-XXXXXXXXXXX",
       kind: "new",
       services: REGULAR_ACCOUNT_SERVICES,
-      identifierPosition: { start: 0, length: 1 },
-      identifiers: ["2", "7", "9"],
-      branchRule: suhyupCoop12BranchToBank,
-      validatesCheckDigit: false,
-      effectiveFrom: "2025-11-10",
+      conditions: [{ start: 0, oneOf: SUHYUP_COOP_CODES.twelveDigits }],
+    },
+    {
+      template: "XXX-XX-XXXXXX",
+      kind: "old",
+      services: REGULAR_ACCOUNT_SERVICES,
+      conditions: [{ start: 3, oneOf: SUHYUP_COOP_CODES.elevenDigits }],
+    },
+    {
+      template: "XXX-XXXXXXXXXXX",
+      kind: "virtual",
+      services: VIRTUAL_DEPOSIT_SERVICES,
+      conditions: [{ start: 0, oneOf: SUHYUP_COOP_CODES.fourteenDigits }],
     },
   ],
 });

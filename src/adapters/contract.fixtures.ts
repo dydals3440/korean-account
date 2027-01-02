@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import { detect } from "../builtin/detect";
 import { ACCOUNT_KINDS, SUBJECT_CATEGORIES } from "../constants";
-import { toDetectionPayload } from "../core/detector/to-detection-payload";
+import { detect } from "../detection/detect";
+import { toDetectionPayload } from "../detection/to-detection-payload";
 import {
   type AccountMessages,
   type AccountSchemaOptions,
@@ -14,21 +14,27 @@ import {
 // Every adapter spec runs this table, so an input passes or fails in all five adapters alike.
 // Invalid rows include yup traps: castable numbers, `undefined` for oneOf, missing keys.
 
+const SERVICES = {
+  virtualAccount: false,
+  directDebit: true,
+  directCredit: true,
+  additionalServices: true,
+};
+
 const baseDetection: DetectionPayload = {
   institutionId: "shinhan",
   kind: "new",
-  score: 14,
-  confidence: "high",
-  formatted: "110-436-387740",
-  capabilities: { allowsWithdrawal: true, virtual: false, validatedCheckDigit: null },
+  services: SERVICES,
+  formatted: "110-123-456789",
+  matchedDigits: 3,
+  share: 0.67,
+  confidence: "medium",
 };
 
-const ALL_SERVICES = {
-  virtualAccount: true,
-  directDebit: true,
-  directCredit: true,
-  additionalServices: false,
-};
+/** `baseDetection` without one field. */
+function omit(key: keyof DetectionPayload): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(baseDetection).filter(([name]) => name !== key));
+}
 
 export interface SchemaCases {
   readonly valid: readonly unknown[];
@@ -38,15 +44,15 @@ export interface SchemaCases {
 export const ADAPTER_CONTRACT = {
   account: {
     valid: [
-      "110-436-387740",
-      "1104363877",
+      "110-123-456789",
+      "1101234567",
       "3333-12-3456789",
       "100 001 1234567",
       "123456",
       "1".repeat(20),
-      "１１０-４３６-３８７７４０",
-      "110－436－387740",
-      "110\u3000436 387740",
+      "１１０-１２３-４５６７８９",
+      "110－123－456789",
+      "110\u3000123 456789",
     ],
     invalid: [
       "",
@@ -55,7 +61,7 @@ export const ADAPTER_CONTRACT = {
       "110-abc-456",
       "110_456_789",
       "110.436.387740",
-      1104363877,
+      1101234567,
       null,
       undefined,
     ],
@@ -75,69 +81,28 @@ export const ADAPTER_CONTRACT = {
   detection: {
     valid: [
       baseDetection,
-      ...[-0, 0, 0.5, Number.MAX_VALUE].map((score) => ({ ...baseDetection, score })),
-      {
-        ...baseDetection,
-        subject: { code: "110", category: "savings", label: "저축예금" },
-      },
-      { ...baseDetection, subject: { code: "01", category: "ordinary" } },
-      {
-        ...baseDetection,
-        capabilities: { allowsWithdrawal: false, virtual: true, validatedCheckDigit: true },
-      },
-      {
-        ...baseDetection,
-        capabilities: { allowsWithdrawal: true, virtual: false, validatedCheckDigit: false },
-      },
-      { ...baseDetection, ambiguous: true },
-      { ...baseDetection, ambiguous: undefined, subject: undefined },
-      { ...baseDetection, subject: { code: "01", category: "ordinary", label: undefined } },
-      { ...baseDetection, capabilities: { ...baseDetection.capabilities, services: undefined } },
-      { ...baseDetection, ambiguous: false },
-      { ...baseDetection, capabilities: { ...baseDetection.capabilities, services: null } },
-      { ...baseDetection, capabilities: { ...baseDetection.capabilities, services: ALL_SERVICES } },
+      { ...baseDetection, subject: { code: "110", category: "savings", label: "저축예금" } },
+      { ...baseDetection, subject: undefined },
+      { ...baseDetection, matchedDigits: 0, share: 0, confidence: "low" },
+      { ...baseDetection, matchedDigits: 4, share: 1, confidence: "high" },
     ],
     invalid: [
-      { ...baseDetection, confidence: "unknown" },
-      { ...baseDetection, kind: "weird" },
       { ...baseDetection, institutionId: "unknown" },
-      { ...baseDetection, score: -1 },
-      ...[Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY].map((score) => ({
-        ...baseDetection,
-        score,
-      })),
-      { ...baseDetection, score: "7" },
-      { ...baseDetection, capabilities: undefined },
-      {
-        ...baseDetection,
-        capabilities: { allowsWithdrawal: true, virtual: false },
-      },
-      { ...baseDetection, subject: { category: "savings" } },
-      { ...baseDetection, subject: "not-an-object" },
-      { ...baseDetection, subject: { code: 110, category: "savings" } },
-      { ...baseDetection, subject: { code: "110", category: "savings", label: 123 } },
-      {
-        ...baseDetection,
-        capabilities: { allowsWithdrawal: "yes", virtual: false, validatedCheckDigit: null },
-      },
-      {
-        ...baseDetection,
-        capabilities: { allowsWithdrawal: true, virtual: 1, validatedCheckDigit: null },
-      },
+      { ...baseDetection, kind: "weird" },
+      { ...baseDetection, confidence: "unknown" },
       { ...baseDetection, formatted: 42 },
-      { ...baseDetection, ambiguous: "yes" },
-      { ...baseDetection, ambiguous: null },
-      {
-        ...baseDetection,
-        capabilities: { ...baseDetection.capabilities, services: { virtualAccount: true } },
-      },
-      {
-        ...baseDetection,
-        capabilities: {
-          ...baseDetection.capabilities,
-          services: { ...ALL_SERVICES, directDebit: "yes" },
-        },
-      },
+      ...[-1, 1.5, "3", Number.NaN].map((matchedDigits) => ({ ...baseDetection, matchedDigits })),
+      ...[-0.1, 1.1, "0.5", Number.NaN].map((share) => ({ ...baseDetection, share })),
+      { ...baseDetection, services: { virtualAccount: true } },
+      { ...baseDetection, services: { ...SERVICES, directDebit: "yes" } },
+      { ...baseDetection, services: null },
+      { ...baseDetection, subject: "not-an-object" },
+      { ...baseDetection, subject: { category: "savings", label: "저축예금" } },
+      { ...baseDetection, subject: { code: "110", category: "savings" } },
+      { ...baseDetection, subject: { code: 110, category: "savings", label: "저축예금" } },
+      ...(["kind", "services", "formatted", "matchedDigits", "share", "confidence"] as const).map(
+        omit,
+      ),
       null,
       "not-an-object",
       undefined,
@@ -250,7 +215,7 @@ export function describeAdapterContract<TSchema>(
       expect(issue).toBe(MESSAGES.charset);
     });
 
-    test.each([1104363877, null, undefined, {}])(
+    test.each([1101234567, null, undefined, {}])(
       "accountSchema 는 문자열이 아닌 %j 에 required 메시지를 낸다",
       (value) => {
         // Given
@@ -269,23 +234,27 @@ export function describeAdapterContract<TSchema>(
       const schema = harness.createAccountSchema({ messages: CUSTOM_MESSAGES });
 
       // When
-      const issue = firstIssue(schema, 1104363877);
+      const issue = firstIssue(schema, 1101234567);
 
       // Then
       expect(issue).toBe(CUSTOM_MESSAGES.required);
     });
 
-    test("createDetectionSchema 는 덮어쓴 점수 메시지를 그대로 낸다", () => {
+    test("createDetectionSchema 는 덮어쓴 메시지를 그대로 낸다", () => {
       // Given
       const schema = harness.createDetectionSchema(CUSTOM_IDS, {
-        messages: { finiteScore: "Score must be a finite number." },
+        messages: { confidence: "Unknown confidence." },
       });
 
       // When
-      const issue = firstIssue(schema, { ...baseDetection, institutionId: "my-bank", score: -1 });
+      const issue = firstIssue(schema, {
+        ...baseDetection,
+        institutionId: "my-bank",
+        confidence: "sure",
+      });
 
       // Then
-      expect(issue).toBe("Score must be a finite number.");
+      expect(issue).toBe("Unknown confidence.");
     });
 
     test.each([
@@ -311,12 +280,8 @@ export function describeAdapterContract<TSchema>(
       const input = {
         ...baseDetection,
         isAdmin: true,
-        subject: { code: "01", category: "ordinary", extra: 1 },
-        capabilities: {
-          ...baseDetection.capabilities,
-          extra: 1,
-          services: { ...ALL_SERVICES, extra: 1 },
-        },
+        subject: { code: "01", category: "ordinary", label: "보통예금", extra: 1 },
+        services: { ...SERVICES, extra: 1 },
       };
 
       // When
@@ -325,8 +290,7 @@ export function describeAdapterContract<TSchema>(
       // Then
       expect(result).toEqual({
         ...baseDetection,
-        subject: { code: "01", category: "ordinary" },
-        capabilities: { ...baseDetection.capabilities, services: ALL_SERVICES },
+        subject: { code: "01", category: "ordinary", label: "보통예금" },
       });
     });
 
@@ -354,7 +318,7 @@ export function describeAdapterContract<TSchema>(
       expect(builtinIssue).not.toBeNull();
     });
 
-    test.each(["110-436-387740", "301-0123-4567-11", "352-0123-4567-13", "123-01-123456"])(
+    test.each(["110-123-456789", "301-0123-4567-11", "352-0123-4567-13", "123-01-123456"])(
       "detectionSchema 는 toDetectionPayload(detect(%j)) 결과를 모두 통과시킨다",
       (account) => {
         // Given
@@ -371,7 +335,7 @@ export function describeAdapterContract<TSchema>(
 
     test("detectionSchema 는 JSON 왕복을 거친 payload 도 통과시킨다", () => {
       // Given
-      const [top] = detect("110-436-387740");
+      const [top] = detect("110-123-456789");
       const payload: unknown = JSON.parse(JSON.stringify(top && toDetectionPayload(top)));
 
       // When

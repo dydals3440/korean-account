@@ -1,6 +1,7 @@
-import { defineInstitution, patternTemplate } from "../../core/define";
-import { REGULAR_ACCOUNT_SERVICES } from "../cms-service-presets";
+import { defineInstitution } from "../../define";
+import { REGULAR_ACCOUNT_SERVICES } from "../service-presets";
 
+/** KFTC table p.19. */
 export const shinyoungSec = defineInstitution({
   id: "shinyoung-sec",
   code: "291",
@@ -10,7 +11,7 @@ export const shinyoungSec = defineInstitution({
   aliases: ["신영증권"],
   userBaseMillions: 1.5,
   patterns: [
-    { template: patternTemplate("XXXXXXXXX"), kind: "new", services: REGULAR_ACCOUNT_SERVICES },
-    { template: patternTemplate("XXXXXXXXXXXX"), kind: "new", services: REGULAR_ACCOUNT_SERVICES },
+    { template: "XXXXXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
+    { template: "XXXXXXXXXXXX", kind: "new", services: REGULAR_ACCOUNT_SERVICES },
   ],
 });

@@ -17,7 +17,6 @@ import {
   type DetectionPayload,
   type DetectionSchemaOptions,
   type InstitutionIdSchemaOptions,
-  isNonNegativeFiniteNumber,
   MESSAGES,
   resolveMessages,
   stripUnknownKeys,
@@ -47,7 +46,7 @@ export type {
  * `normalizeAccount` from `korean-account` when you need digits only. Passing is a format check:
  * it does not prove that the account exists.
  *
- * The schema is `.strict(true)`: values are never cast, so the number `1104363877` is rejected
+ * The schema is `.strict(true)`: values are never cast, so the number `1101234567` is rejected
  * rather than turned into a string, and a `.transform()` added on top does not run during
  * validation. Any non-string value, `null` and `undefined` included, fails with `required`.
  * Validation stops at the first failing rule, in rule order, unless
@@ -129,7 +128,7 @@ export function createInstitutionIdSchema<const TId extends string>(
  * const payloadSchema = createDetectionSchema(detector.institutions.map((i) => i.id));
  * type Payload = InferType<typeof payloadSchema>; // => DetectionPayload<"kb" | "shinhan">
  *
- * const [best] = detector.detect("110-436-387740");
+ * const [best] = detector.detect("110-123-456789");
  * if (best) payloadSchema.validateSync(toDetectionPayload(best)).institutionId; // => "shinhan"
  */
 export function createDetectionSchema<const TId extends string>(
@@ -137,16 +136,6 @@ export function createDetectionSchema<const TId extends string>(
   options: DetectionSchemaOptions = {},
 ): Schema<DetectionPayloadOf<TId>> {
   const messages = resolveMessages(options.messages);
-  const services = object({
-    virtualAccount: boolean().strict(true).defined(),
-    directDebit: boolean().strict(true).defined(),
-    directCredit: boolean().strict(true).defined(),
-    additionalServices: boolean().strict(true).defined(),
-  })
-    .nullable()
-    .optional()
-    .default(undefined);
-
   // yup cannot resolve its inferred object type over a generic id, so this one boundary is
   // asserted; the shared contract tests pin the runtime behaviour.
   const schema = object({
@@ -155,24 +144,22 @@ export function createDetectionSchema<const TId extends string>(
     subject: object({
       code: string().strict(true).defined(),
       category: literalSchema(SUBJECT_CATEGORIES, messages.subjectCategory),
-      label: string().strict(true).optional(),
+      label: string().strict(true).defined(),
     })
       .optional()
       .default(undefined),
-    score: number()
-      .strict(true)
-      .defined(messages.finiteScore)
-      .test("finite-score", messages.finiteScore, isNonNegativeFiniteNumber),
-    confidence: literalSchema<Confidence>(CONFIDENCE_LEVELS, messages.confidence),
-    ambiguous: boolean().strict(true).optional(),
+    services: object({
+      virtualAccount: boolean().strict(true).defined(),
+      directDebit: boolean().strict(true).defined(),
+      directCredit: boolean().strict(true).defined(),
+      additionalServices: boolean().strict(true).defined(),
+    })
+      .defined()
+      .default(undefined),
     formatted: string().strict(true).defined(),
-    capabilities: object({
-      allowsWithdrawal: boolean().strict(true).defined(),
-      virtual: boolean().strict(true).defined(),
-      // `.defined().nullable()` in this order: boolean | null with undefined rejected.
-      validatedCheckDigit: boolean().strict(true).defined().nullable(),
-      services,
-    }).defined(),
+    matchedDigits: number().strict(true).defined().integer().min(0),
+    share: number().strict(true).defined().min(0).max(1),
+    confidence: literalSchema<Confidence>(CONFIDENCE_LEVELS, messages.confidence),
   })
     .defined()
     // Strips keys outside DetectionPayload like zod and valibot; skipped under `strict: true`.
@@ -199,8 +186,8 @@ function literalSchema<TLiteral extends string>(
  * Passing is a format check: it does not prove that the account exists.
  *
  * @example
- * accountSchema.validateSync("110-436-387740"); // => "110-436-387740"
- * accountSchema.isValidSync(1104363877); // => false (strict: never cast to a string)
+ * accountSchema.validateSync("110-123-456789"); // => "110-123-456789"
+ * accountSchema.isValidSync(1101234567); // => false (strict: never cast to a string)
  * accountSchema.validateSync("12345");
  * // => throws ValidationError("계좌번호 자릿수가 부족합니다.")
  * @example
@@ -209,7 +196,7 @@ function literalSchema<TLiteral extends string>(
  * const form = useForm({ resolver: yupResolver(transferSchema) });
  * @example
  * // Digits only: normalize after validating (strict mode skips transforms)
- * normalizeAccount(accountSchema.validateSync("110-436-387740")); // => "110436387740"
+ * normalizeAccount(accountSchema.validateSync("110-123-456789")); // => "110123456789"
  * @see {@link createAccountSchema} for the full rules and custom messages.
  */
 export const accountSchema: Schema<string> = createAccountSchema();
@@ -260,23 +247,20 @@ export const subjectCategorySchema: Schema<SubjectCategory> = literalSchema(
  * Schema for the JSON payload that `toDetectionPayload` builds from a `detect` result.
  *
  * Use it where a detection crosses a trust boundary, typically a server that receives one from
- * the client. It checks shape and allowed values (`institutionId` is a built-in id; `kind`,
- * `confidence` and `subject.category` are known literals; `score` is a finite number ≥ 0). It
- * does not re-run detection, so a server that must trust the institution should call `detect`
- * on the account number itself.
+ * the client. It checks the shape and allowed values: a built-in `institutionId`, known literals
+ * and a `share` from 0 to 1. It does not re-run detection, so a server that must trust the
+ * institution should call `detect` on the account number itself.
  *
- * Every field is strict, so `score: "14"` is rejected rather than cast. Keys outside
+ * Every field is strict, so `share: "1"` is rejected rather than cast. Keys outside
  * `DetectionPayload` are removed at every level by a transform, which yup skips when you pass
- * `{ strict: true }`.
- * A wrong literal or a numeric `score` out of range fails with the `ValidationMessages`
- * defaults; other type errors use yup's own messages. An omitted `subject` or
- * `capabilities.services` stays omitted after `cast()`.
+ * `{ strict: true }`. A wrong literal fails with the `ValidationMessages` defaults; other errors
+ * use yup's own messages. An omitted `subject` stays omitted after `cast()`.
  *
  * @example
  * // client.ts
  * import { detectBest, toDetectionPayload } from "korean-account";
  *
- * const best = detectBest("110-436-387740");
+ * const best = detectBest("110-123-456789");
  * if (best) {
  *   await fetch("/api/accounts", {
  *     method: "POST",
