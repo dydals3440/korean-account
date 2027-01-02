@@ -60,7 +60,7 @@ detect("3333", { partial: true })[0]?.institution.nameKo; // => "카카오뱅크
 | `subject`       | `Subject`                     | 과목 코드와 이름. 과목이 없거나 표에 없는 코드면 이 필드가 없음        |
 | `services`      | `CmsServices`                 | 가상계좌 발급, 출금이체, 입금이체, 부가서비스가 되는 형식인지          |
 | `formatted`     | `string`                      | 기관의 표기대로 하이픈을 넣은 번호                                     |
-| `matchedDigits` | `number`                      | 금융결제원 표가 정한 숫자와 일치한 자리 수                             |
+| `matchedDigits` | `number`                      | 금융결제원 표가 정한 숫자와 일치한 자리 수. 과목 코드가 표에 없으면 0  |
 | `share`         | `number`                      | 후보 전체에서 이 기관이 차지하는 비중. 0부터 1까지                     |
 | `confidence`    | `"high"`, `"medium"`, `"low"` | 신뢰도. `"high"`는 한 번호에 많아야 하나이므로 미리 선택해도 되는 후보 |
 

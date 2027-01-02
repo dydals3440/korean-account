@@ -40,6 +40,22 @@ describe("toDetectionPayload", () => {
     expect(payload).not.toHaveProperty("subject");
   });
 
+  test("결과와 객체를 나눠 쓰지 않아 payload 를 고쳐도 다음 탐지가 바뀌지 않는다", () => {
+    // Given
+    const input = "3333-12-3456789";
+    const before = JSON.stringify(detectBest(input));
+    const result = detectBest(input);
+    const payload = result && toDetectionPayload(result);
+
+    // When
+    Object.assign(payload?.subject ?? {}, { label: "바꾼 이름" });
+    Object.assign(payload?.services ?? {}, { directDebit: false });
+
+    // Then
+    expect(payload?.subject?.label).toBe("바꾼 이름");
+    expect(JSON.stringify(detectBest(input))).toBe(before);
+  });
+
   test("JSON 으로 바꿨다 되돌려도 같은 값이다", () => {
     // Given
     const result = detectBest("3333-12-3456789");

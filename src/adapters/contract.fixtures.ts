@@ -215,6 +215,19 @@ export function describeAdapterContract<TSchema>(
       expect(issue).toBe(MESSAGES.charset);
     });
 
+    test.each(["a", "1a", "1", " "])("accountSchema 는 %j 가 20만 자여도 바로 거부한다", (unit) => {
+      // Given
+      const input = unit.repeat(200_000 / unit.length);
+      const startedAt = performance.now();
+
+      // When
+      const issue = firstIssue(schemas.account, input);
+
+      // Then
+      expect(issue).toBe(MESSAGES.tooLong);
+      expect(performance.now() - startedAt).toBeLessThan(1000);
+    });
+
     test.each([1101234567, null, undefined, {}])(
       "accountSchema 는 문자열이 아닌 %j 에 required 메시지를 낸다",
       (value) => {

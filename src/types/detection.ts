@@ -33,7 +33,10 @@ export interface Detection {
   readonly services: CmsServices;
   /** The digits grouped like the institution's account numbers, e.g. `"110-123-456789"`. */
   readonly formatted: string;
-  /** How many digits agree with the codes the KFTC table fixes for the format. */
+  /**
+   * How many digits agree with the codes the KFTC table fixes for the format; 0 when the subject
+   * code is not in the table.
+   */
   readonly matchedDigits: number;
   /**
    * Share of the estimated likelihood among all institutions that fit the number, from 0 to 1.

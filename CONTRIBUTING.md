@@ -38,8 +38,8 @@ pnpm check   # typecheck + lint + test
 
 - **peer 조합**: peer 없음, zod 3.23.0·^3·4.0.0·^4, valibot 1.0.0·^1, yup 1.4.0·^1, arktype 2.1.0·^2. `pnpm check:consumer zod@^4`처럼 인자로 하나만 고를 수 있습니다.
 - **런타임**: ESM과 CJS에서 탐지가 되는지, 어댑터가 `toDetectionPayload`의 결과를 통과시키고 잘못된 값을 거부하는지, 런타임 의존성이 없는지 봅니다.
-- **타입**: Node16·NodeNext·Bundler 해석에서 컴파일되는지, 어댑터의 추론 타입이 맞는지 봅니다.
-- **호환성**: 기준 버전 **1.0.0**이 npm에 있으면 함께 설치해 export, 기관 ID, 타입, `package.json`의 `exports`·`engines`·peer 설정이 그대로인지 비교합니다. 더하는 것은 괜찮고, 없애거나 바꾸면 실패합니다.
+- **타입**: 1.0.0 기준으로 쓴 소비자 코드가 Node16·NodeNext·Bundler 해석에서 컴파일되는지, 어댑터의 추론 타입이 맞는지 봅니다.
+- **호환성**: 기준 버전 **1.0.0**이 npm에 있으면 함께 설치해 export, 기관 ID, `package.json`의 `exports`·`engines`·peer 설정이 남아 있는지 비교합니다. 더하는 것은 괜찮고, 없애거나 바꾸면 실패합니다.
 - **환경 변수**: `CONSUMER_TYPESCRIPT=5.1.6`으로 TypeScript 버전을, `CONSUMER_RUNTIME_ONLY=true`로 런타임 검사만 실행합니다. TypeScript 5.1.6에서는 ArkType 두 조합만 검사합니다.
 
 ## 폴더 구조
@@ -202,7 +202,7 @@ PR마다 제목·changeset 규칙은 같습니다. 스택이 필요 없는 작�
 ## English summary
 
 - **Toolchain**: Node.js 26.15.1 (`.nvmrc`) and pnpm 12.31.0 (`packageManager`) for development; the published library supports Node.js 22.12+. Run `pnpm install`, then `pnpm check`.
-- **Checks**: `pnpm build && pnpm check:dist` for the package; `pnpm check:consumer` installs the packed tarball with every peer at its floor and latest version and, once 1.0.0 is on npm, checks that it is a drop-in replacement.
+- **Checks**: `pnpm build && pnpm check:dist` for the package; `pnpm check:consumer` installs the packed tarball with every peer at its floor and latest version and, once 1.0.0 is on npm, checks that nothing it exported has been removed.
 - **Layers**: `types`, `constants` and `labels` at the bottom; `account` and `define` know only types; `registry` adds `define`; `detection` never imports the registry except in `detect.ts` and `detect-best.ts`; adapters import only types, constants and `registry/institution-ids`. Enforced by oxlint.
 - **Code**: kebab-case files with one main export; `create*/define*/get*/is*/to*` verbs; `T*` generics; pure functions with explicit return types; `null` for "not found", empty arrays for empty lists, omitted optional result fields. Errors read `korean-account: <subject> <condition> (received <value>)`. Public exports carry English JSDoc.
 - **Tests**: colocated `*.spec.ts` with Korean titles and `// Given` / `// When` / `// Then`. Every `// =>` in the docs and JSDoc is executed.

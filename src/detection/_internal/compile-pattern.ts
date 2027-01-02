@@ -24,6 +24,8 @@ export interface CompiledPattern {
   /** Position of the subject code, or `null` when the format has none. */
   readonly subjectSpan: CodeSpan | null;
   readonly subjectByCode: ReadonlyMap<string, Subject>;
+  /** Positions that `required` and `subjectSpan` cover, each once even where they overlap. */
+  readonly fixedPositions: readonly number[];
 }
 
 const TEMPLATE_SYNTAX = /^[XS]+(?:-[XS]+)*$/;
@@ -70,21 +72,32 @@ export function compilePattern(pattern: AccountPattern): CompiledPattern {
     );
   }
 
+  const required = conditions.flatMap(({ start, oneOf }) =>
+    oneOf === undefined ? [] : [toSpan(start, expandCodes(oneOf))],
+  );
+  const subjectSpan =
+    subjectDigits === "" ? null : toSpan(layout.indexOf("S"), [...subjectByCode.keys()]);
+
   return {
     template,
     kind,
     services,
     digitCount: layout.length,
-    required: conditions.flatMap(({ start, oneOf }) =>
-      oneOf === undefined ? [] : [toSpan(start, expandCodes(oneOf))],
-    ),
+    required,
     excluded: conditions.flatMap(({ start, noneOf }) =>
       noneOf === undefined ? [] : [toSpan(start, expandCodes(noneOf))],
     ),
-    subjectSpan:
-      subjectDigits === "" ? null : toSpan(layout.indexOf("S"), [...subjectByCode.keys()]),
+    subjectSpan,
     subjectByCode,
+    fixedPositions: listPositions(subjectSpan === null ? required : [...required, subjectSpan]),
   };
+}
+
+function listPositions(spans: readonly CodeSpan[]): readonly number[] {
+  const positions = spans.flatMap(({ start, length }) =>
+    Array.from({ length }, (_, offset) => start + offset),
+  );
+  return [...new Set(positions)];
 }
 
 /** Maps every code to its subject; the first group that lists a code wins. */

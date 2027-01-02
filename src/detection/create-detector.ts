@@ -37,7 +37,7 @@ interface Candidate<TInstitution extends Institution> extends Format<TInstitutio
  * @param institutions - Built-in institutions, or your own from {@link defineInstitution}.
  * @returns A detector with `institutions`, `detect` and `detectBest`.
  * @throws {TypeError} When a pattern is malformed, e.g. a subject code does not fit its
- *   template.
+ *   template, or `userBaseMillions` is not a finite number of at least 0.
  * @example Only the banks you support
  * const detector = createDetector([kb, shinhan, toss]);
  * const id = detector.detectBest("110-123-456789")?.institution.id; // "kb" | "shinhan" | "toss"
